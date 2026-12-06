@@ -362,7 +362,7 @@ function speakWithSystemVoice(spoken){
 }
 async function speak(text){
  const session=++voiceSessionId;stopCurrentVoiceAudio();
- const spoken=String(text).replace(/J\s*\.?\s*A\s*\.?\s*R\s*\.?\s*V\s*\.?\s*I\s*\.?\s*S\s*\.?/gi,"Jarvis").replace(/\b([A-Za-z])(?:-\1)+-?([A-Za-z]+)\b/gi,"$1$2").replace(/\bAI\b/g,"A I").replace(/\s+([,.;!?])/g,"$1");
+ const spoken=String(text).replace(/J\s*\.?\s*A\s*\.?\s*R\s*\.?\s*V\s*\.?\s*I\s*\.?\s*S\s*\.?/gi,"Jarvis").replace(/\b([A-Za-z])(?:-\1)+-?\1?([A-Za-z]+)\b/gi,"$1$2").replace(/\bAI\b/g,"A I").replace(/\s+([,.;!?])/g,"$1");
  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
  if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
  if("speechSynthesis"in window)speechSynthesis.cancel();
