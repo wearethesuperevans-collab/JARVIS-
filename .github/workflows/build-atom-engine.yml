@@ -1,0 +1,68 @@
+name: Build ATOM photogrammetry engine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/build-atom-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atom-photogrammetry-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out J.A.R.V.I.S.
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check out WebSfM engine
+        uses: actions/checkout@v4
+        with:
+          repository: fdahle/websfm
+          ref: cd934c050609ef2403cb260da00050306a224b49
+          path: upstream/websfm
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: upstream/websfm/package-lock.json
+
+      - name: Install engine dependencies
+        working-directory: upstream/websfm
+        run: npm ci
+
+      - name: Build engine for the J.A.R.V.I.S. GitHub Pages path
+        working-directory: upstream/websfm
+        env:
+          VITE_BASE_PATH: /JARVIS-/photogrammetry/
+        run: npm run build
+
+      - name: Install built engine into J.A.R.V.I.S.
+        run: |
+          rm -rf photogrammetry
+          mkdir -p photogrammetry
+          cp -R upstream/websfm/dist/. photogrammetry/
+          printf '%s\n' 'WebSfM source: https://github.com/fdahle/websfm' 'Pinned source commit: cd934c050609ef2403cb260da00050306a224b49' > photogrammetry/ENGINE-SOURCE.txt
+
+      - name: Commit generated engine files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add photogrammetry
+          if git diff --cached --quiet; then
+            echo "Photogrammetry engine is already up to date."
+            exit 0
+          fi
+          git commit -m "Build embedded ATOM photogrammetry engine"
+          git push
