@@ -233,7 +233,9 @@ button{cursor:pointer}
 const $=id=>document.getElementById(id);
 const app=$("app"),input=$("input"),chat=$("chat"),statusText=$("statusText");
 let processing=false,combatMode=false,coolMode=false,selectedVoice="jarvis";
-let memory={name:"",lastQuestion:"",lastAnswer:""};
+let memory={name:"",lastQuestion:"",previousQuestion:"",lastAnswer:""};
+const conversationHistory=[];
+const savedFacts=[];
 
 function addMessage(text,who="jarvis",voice=false){
  const box=document.createElement("div"),label=document.createElement("span"),content=document.createElement("div");
@@ -341,6 +343,9 @@ function solveMath(text){
 function localAnswer(q){
  if(q==="combat mode"){mode("combat");return null;}if(q==="cool mode"){mode("cool");return null;}
  if(["normal mode","exit combat mode","end combat mode","exit cool mode","end cool mode"].includes(q)){mode("normal");return null;}
+ if(q.startsWith("remember that ")||q.startsWith("remember "))return rememberFact(q.replace(/^remember(?: that)? /,""));
+ if(q.includes("what do you remember")||q==="list my memories")return savedFacts.length?"I remember these things for this session: "+savedFacts.map((x,i)=>(i+1)+". "+x).join(" "):"I don't have any saved facts in this session yet.";
+ if(q==="forget what i told you"||q==="clear memories"||q==="forget my memories"){savedFacts.length=0;return "Session memories cleared.";}
  if(q.startsWith("my name is ")||q.startsWith("call me ")){memory.name=q.replace(/^my name is |^call me /,"").trim();return "Understood. I'll call you "+memory.name+".";}
  if(q.includes("what is my name")||q.includes("what's my name"))return memory.name?"Your name is "+memory.name+".":"You haven't told me your name yet.";
  if(q==="status"||q.includes("system status"))return combatMode?"Combat systems active.":coolMode?"Cool Mode active. Orange interface online.":"Systems online. Core stable. Voice interface online.";
@@ -353,18 +358,43 @@ function localAnswer(q){
  for(const k in knowledge)if(q.includes(k))return knowledge[k];return null;
 }
 function wantsSimple(q){return /\bsimple\b\s*[.!?]*$/i.test(q);}
-function isQuestion(q){return q.includes("?")||/^(what|why|how|when|where|who|which|can|could|would|is|are|do|does|did|will|should|explain|define|tell me about)\b/i.test(q);}
+function isQuestion(q){return q.includes("?")||/^(what|why|how|when|where|who|which|can|could|would|is|are|do|does|did|will|should|explain|define|tell me about|compare|difference between|summarize|describe)\b/i.test(q);}
+function resolveFollowUp(q){
+ const follow=/^(why|how so|how come|tell me more|explain that|what about it|what about them|when was that|where was that|who was that|continue|go on|and then|what happened next)[?.!\s]*$/i.test(q);
+ if(follow&&memory.previousQuestion)return memory.previousQuestion+" "+q;
+ const about=q.match(/^(what|how|why|when|where|who) about (.+)$/i);
+ if(about&&memory.previousQuestion)return memory.previousQuestion+"; specifically "+about[2];
+ return q;
+}
+function rememberFact(text){
+ const fact=text.trim().replace(/[.!?]+$/,"");
+ if(!fact)return "Tell me what you'd like me to remember.";
+ if(savedFacts.length>=20)savedFacts.shift();
+ savedFacts.push(fact);
+ return "I'll remember that for this session: "+fact;
+}
 async function onlineSearch(q){
  try{
-  const u="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrnamespace=0&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&format=json&origin=*";
-  const r=await fetch(u);if(!r.ok)return null;const d=await r.json(),pages=Object.values(d.query?.pages||{});if(!pages.length)return null;
-  const words=q.toLowerCase().replace(/[^\w\s]/g,"").split(/\s+/).filter(w=>w.length>3);
-  const best=pages.map(p=>({p,score:words.reduce((n,w)=>n+((p.title||"").toLowerCase().includes(w)?4:0)+((p.extract||"").toLowerCase().includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score)[0];
-  if(!best||best.score<2||!best.p.extract)return null;return best.p.extract.length>1100?best.p.extract.slice(0,1100)+"...":best.p.extract;
- }catch(e){console.warn(e);return null;}
+  const stop=new Set(["what","when","where","which","who","whom","does","did","doing","with","from","that","this","have","about","tell","explain","please","could","would","should","there","their","them","they","your","into","than","then","more","also","just"]);
+  const words=[...new Set(q.toLowerCase().replace(/[^\w\s]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)))];
+  const u="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q)+"&gsrnamespace=0&gsrlimit=6&gsrsort=relevance&prop=extracts&exintro=1&explaintext=1&format=json&origin=*";
+  const r=await fetch(u,{headers:{"Accept":"application/json"}});if(!r.ok)return null;
+  const d=await r.json(),pages=Object.values(d.query?.pages||{});if(!pages.length)return null;
+  const ranked=pages.map(p=>{
+   const title=(p.title||"").toLowerCase(),body=(p.extract||"").toLowerCase();
+   const score=words.reduce((n,w)=>n+(title.includes(w)?5:0)+(body.includes(w)?1:0),0)+(title&&q.toLowerCase().includes(title)?8:0);
+   return {p,score};
+  }).sort((a,b)=>b.score-a.score);
+  const best=ranked[0];if(!best||best.score<1||!best.p.extract)return null;
+  const title=best.p.title||"Wikipedia result";
+  const extract=best.p.extract.replace(/\s+/g," ").trim();
+  const limit=extract.length>1450?extract.slice(0,1450).replace(/\s+\S*$/,"")+"...":extract;
+  return title+"\n"+limit+"\nSource: https://en.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_"));
+ }catch(e){console.warn("Knowledge search failed:",e);return null;}
 }
 async function getResponse(original){
  let q=original.toLowerCase().trim(),simple=wantsSimple(q);if(simple)q=q.replace(/\bsimple\b\s*[.!?]*$/i,"").trim();
+ const contextualQuery=resolveFollowUp(q);
  if(["youtube","open youtube","youtube mode","open youtube player"].includes(q)){openScreen("youtubeScreen");return "Opening YouTube media system.";}
  if(["movies","movie mode","open movies","open movie theater","movie theater"].includes(q)){openScreen("movieScreen");return "Opening the J.A.R.V.I.S. Movie Theater.";}
  if(["open atom vision","atom vision","open atom","open hologram","hologram mode"].includes(q)){openScreen("atomScreen");return "Opening ATOM VISION 3D reconstruction system.";}
@@ -379,13 +409,13 @@ async function getResponse(original){
  if(line)return `In y = mx + b, the slope is ${line[1]} and the y-intercept is ${(line[2]==="-"?-1:1)*Number(line[3])}.`;
  const math=solveMath(q);if(math!==null)return "The answer is "+math+".";
  const local=localAnswer(q);if(local)return local;
- if(coolMode&&isQuestion(q))return ["idk bro 😭","Honestly? I got no clue bro.","Bro really pulled up with that question 💀","You got this bro. Probably. 💀"][Math.floor(Math.random()*4)];
- if(isQuestion(q)){const result=await onlineSearch(original);if(result)return simple?result.replace(/approximately/gi,"about").slice(0,650):result;return "I couldn't find a reliable answer for that. Try asking another way.";}
- return coolMode?"Fair enough bro 😎":["Understood.","I'm listening.","Go on.","Interesting.","I'm with you.","Fair enough."][Math.floor(Math.random()*6)];
+ if(isQuestion(q)||/^(compare|difference between|summarize|describe|explain)\b/i.test(q)){const result=await onlineSearch(contextualQuery);if(result)return simple?result.replace(/approximately/gi,"about").slice(0,800):result;return "I couldn't find a reliable source for that yet. Try adding a specific name or topic.";}
+ if(coolMode)return "Fair enough bro 😎";
+ return "I can help with that. Try asking it as a question, or tell me the topic you want to explore.";
 }
 async function sendMessage(){
- if(processing)return;const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.lastQuestion=q;input.value="";
- try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;addMessage(r.say,"jarvis",true);}else{memory.lastAnswer=r;addMessage(r,"jarvis",true);}}}
+ if(processing)return;const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
+ try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",true);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
  catch(e){console.error(e);addMessage("I encountered a temporary system error. My interface is still operational.");}
  finally{processing=false;setTimeout(()=>{try{input.focus({preventScroll:true});}catch{input.focus();}},40);}
 }
