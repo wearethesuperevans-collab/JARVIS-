@@ -288,8 +288,12 @@ async function loadJarvisNeuralVoice(){
  jarvisNeuralLoading=(async()=>{
   setNeuralStatus("LOADING FREE VOICE MODULE…");
   const mod=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm");
-  const device=navigator.gpu?"webgpu":"wasm";
-  const engine=await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-ONNX",{dtype:"q8",device});
+  let engine=null;
+  if(navigator.gpu){
+   try{setNeuralStatus("STARTING NEURAL ENGINE…");engine=await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-ONNX",{dtype:"q8",device:"webgpu"});}
+   catch(gpuError){console.warn("WebGPU unavailable; switching to WASM:",gpuError);}
+  }
+  if(!engine){setNeuralStatus("STARTING COMPATIBILITY MODE…");engine=await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-ONNX",{dtype:"q8",device:"wasm"});}
   jarvisNeuralTTS=engine;
   setNeuralStatus("READY — BRITISH MALE / GEORGE");
   return engine;
