@@ -133,14 +133,14 @@ button{cursor:pointer}
  <div class="voiceChanger">
   <label for="voiceSelect">🎙️ VOICE CHANGER</label>
   <select id="voiceSelect">
-   <option value="jarvis">🤖 J.A.R.V.I.S. - Original</option>
+   <option value="jarvis">🤖 J.A.R.V.I.S. Neural British</option>
    <option value="sonic">💨 Sonic-style Voice</option>
    <option value="mario">🍄 Mario-style Voice</option>
    <option value="mickey">🐭 Mickey-style Voice</option>
    <option value="spongebob">🧽 SpongeBob-style Voice</option>
    <option value="normal">🗣️ Normal Voice</option>
   </select>
-  <div class="voiceNote">Voice styles use the voices available in your browser.</div>
+  <div class="voiceNote">J.A.R.V.I.S. uses a free neural British male voice. First use downloads the speech model (about 92 MB); later use may be cached. If your iPad cannot run it, the built-in British voice is used instead.</div><div id="voiceModuleStatus" class="voiceNote">NEURAL VOICE: STANDBY</div>
  </div>
  <div class="command"><b>J.A.R.V.I.S. say [text]</b><br>Makes J.A.R.V.I.S. say the text.</div>
  <div class="command"><b>combat mode / cool mode / normal mode</b><br>Changes the interface and response style.</div>
@@ -280,19 +280,52 @@ function chooseJarvisVoice(voices){
  for(const name of preferredNames){const found=british.find(v=>v.name.toLowerCase().includes(name));if(found)return found;}
  return british.find(v=>/enhanced|premium/i.test(v.name))||british[0]||english.find(v=>/daniel|arthur|alex/i.test(v.name))||english[0]||voices[0]||null;
 }
-function speak(text){
+let jarvisNeuralTTS=null,jarvisNeuralLoading=null,jarvisAudio=null,jarvisNeuralFailed=false;
+function setNeuralStatus(message){const el=$("voiceModuleStatus");if(el)el.textContent="NEURAL VOICE: "+message;}
+async function loadJarvisNeuralVoice(){
+ if(jarvisNeuralTTS)return jarvisNeuralTTS;
+ if(jarvisNeuralLoading)return jarvisNeuralLoading;
+ jarvisNeuralLoading=(async()=>{
+  setNeuralStatus("LOADING FREE VOICE MODULE…");
+  const mod=await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm");
+  const device=navigator.gpu?"webgpu":"wasm";
+  const engine=await mod.KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-ONNX",{dtype:"q8",device});
+  jarvisNeuralTTS=engine;
+  setNeuralStatus("READY — BRITISH MALE / GEORGE");
+  return engine;
+ })().catch(error=>{jarvisNeuralFailed=true;jarvisNeuralLoading=null;setNeuralStatus("UNAVAILABLE — USING IPAD VOICE");console.warn("Neural voice unavailable:",error);throw error;});
+ return jarvisNeuralLoading;
+}
+function speakWithSystemVoice(spoken){
  if(!("speechSynthesis"in window))return;
  try{
   speechSynthesis.cancel();
-  const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
   const u=new SpeechSynthesisUtterance(spoken),p=voicePresets[selectedVoice]||voicePresets.jarvis;
   u.rate=selectedVoice==="jarvis"?(coolMode?1.0:.94):p.rate;
   u.pitch=selectedVoice==="jarvis"?(coolMode?.92:.84):p.pitch;
   u.volume=1;
-  const voices=speechSynthesis.getVoices(),v=selectedVoice==="jarvis"?chooseJarvisVoice(voices):(chooseJarvisVoice(voices)||voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith("en")));
+  const voices=speechSynthesis.getVoices(),v=chooseJarvisVoice(voices);
   if(v)u.voice=v;
-  u.onend=()=>{};speechSynthesis.speak(u);
+  speechSynthesis.speak(u);
  }catch(e){console.warn(e);}
+}
+async function speak(text){
+ const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
+ if(selectedVoice!=="jarvis"){if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}speakWithSystemVoice(spoken);return;}
+ if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
+ if("speechSynthesis"in window)speechSynthesis.cancel();
+ if(jarvisNeuralFailed){speakWithSystemVoice(spoken);return;}
+ try{
+  const engine=await loadJarvisNeuralVoice();
+  const generated=await engine.generate(spoken,{voice:"bm_george",speed:coolMode?1.02:.94});
+  const url=URL.createObjectURL(generated.toBlob());
+  const player=new Audio(url);jarvisAudio=player;
+  player.onended=()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;};
+  await player.play();
+ }catch(error){
+  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
+  speakWithSystemVoice(spoken);
+ }
 }
 $("voiceSelect").addEventListener("change",e=>{selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
 $("commandsBtn").onclick=()=>$("commandsPanel").classList.toggle("show");
