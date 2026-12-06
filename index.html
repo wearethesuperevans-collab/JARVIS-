@@ -294,7 +294,7 @@ function getYouTubeID(value){
 }
 function setYouTubeStatus(message){$("youtubeStatus").textContent=message;}
 function playYouTubeVideo(id,title){
- if(!/^[\\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
+ if(!/^[\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
  $("youtubePlayer").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0&playsinline=1";
  setYouTubeStatus("NOW PLAYING: "+(title||"SELECTED VIDEO"));
  $("youtubeResults").scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -304,7 +304,7 @@ function renderYouTubeResults(items){
  if(!items.length){root.innerHTML='<div class="ytEmpty">No videos found. Try a different search.</div>';return;}
  items.slice(0,18).forEach(item=>{
   const id=item.videoId||item.video_id||"";
-  if(!/^[\\w-]{11}$/.test(id))return;
+  if(!/^[\w-]{11}$/.test(id))return;
   const card=document.createElement("button");card.type="button";card.className="ytResult";
   const thumb=document.createElement("img");thumb.className="ytThumb";thumb.alt="";thumb.loading="lazy";
   const thumbs=item.videoThumbnails||item.thumbnails||[];
