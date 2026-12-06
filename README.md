@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>J.A.R.V.I.S.</title>
-
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#00eaff;font-family:Arial,Helvetica,sans-serif}
@@ -17,7 +16,6 @@ button{cursor:pointer}
 #app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,rgba(0,180,255,.12),transparent 45%),linear-gradient(rgba(0,234,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,234,255,.035) 1px,transparent 1px),#000;background-size:auto,28px 28px,28px 28px,auto;transition:.4s}
 #app.combat{color:#ff3030;background:radial-gradient(circle at 50% 40%,rgba(255,0,0,.15),transparent 45%),linear-gradient(rgba(255,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,0,.035) 1px,transparent 1px),#000}
 #app.cool{color:#ff8a00;background:radial-gradient(circle at 50% 40%,rgba(255,130,0,.16),transparent 45%),linear-gradient(rgba(255,140,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,140,0,.035) 1px,transparent 1px),#000}
-
 .header{position:absolute;top:0;left:0;right:0;height:68px;padding:0 14px;padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:space-between;background:rgba(0,8,12,.96);border-bottom:1px solid rgba(0,234,255,.35);z-index:100}
 .combat .header{border-bottom-color:rgba(255,40,40,.5)}
 .cool .header{border-bottom-color:rgba(255,140,0,.6)}
@@ -29,12 +27,10 @@ button{cursor:pointer}
 .dot{width:7px;height:7px;border-radius:50%;background:#00ff88;box-shadow:0 0 10px #00ff88}
 .combat .dot{background:#ff3030;box-shadow:0 0 10px #ff3030}
 .cool .dot{background:#ff8a00;box-shadow:0 0 10px #ff8a00}
-
 #commandsBtn,#youtubeBtn,#movieBtn,#atomBtn{position:absolute;top:14px;z-index:300;width:35px;height:35px;border:1px solid #00eaff;border-radius:8px;background:rgba(0,234,255,.08);color:#00eaff;font-size:17px}
 #commandsBtn{right:12px}#youtubeBtn{right:55px}#movieBtn{right:98px}#atomBtn{right:141px}
 .cool #commandsBtn,.cool #youtubeBtn,.cool #movieBtn,.cool #atomBtn{border-color:#ff8a00;color:#ff8a00}
 .combat #commandsBtn,.combat #youtubeBtn,.combat #movieBtn,.combat #atomBtn{border-color:#ff3030;color:#ff3030}
-
 #commandsPanel{position:absolute;top:58px;right:10px;width:min(330px,calc(100vw - 20px));max-height:70vh;overflow-y:auto;padding:16px;background:rgba(0,8,12,.98);border:1px solid #00eaff;border-radius:12px;box-shadow:0 0 25px rgba(0,234,255,.18);z-index:600;display:none}
 #commandsPanel.show{display:block}
 .cool #commandsPanel{border-color:#ff8a00}.combat #commandsPanel{border-color:#ff3030}
@@ -50,7 +46,6 @@ button{cursor:pointer}
 #voiceSelect{width:100%;height:42px;padding:0 10px;border:1px solid #00eaff;border-radius:7px;outline:none;background:#03151b;color:#fff;font-size:14px}
 .cool #voiceSelect{border-color:#ff8a00}.combat #voiceSelect{border-color:#ff3030}
 .voiceNote{margin-top:8px;color:#aaa;font-size:10px;line-height:1.4}
-
 .main{position:absolute;top:68px;left:0;right:0;bottom:0;display:flex;flex-direction:column;min-height:0}
 .coreArea{flex:0 0 225px;display:flex;align-items:center;justify-content:center}
 .core{position:relative;width:165px;height:165px}
@@ -64,14 +59,12 @@ button{cursor:pointer}
 .combat .orb{background:radial-gradient(circle,#fff 0%,#ffaaaa 15%,#ff2020 45%,#a00000 70%,transparent 72%);box-shadow:0 0 15px #ff2020,0 0 40px #ff2020,0 0 75px rgba(255,0,0,.8)}
 .cool .orb{background:radial-gradient(circle,#fff 0%,#ffe0aa 15%,#ff8a00 45%,#b84400 70%,transparent 72%);box-shadow:0 0 15px #ff8a00,0 0 40px #ff8a00,0 0 75px rgba(255,120,0,.8)}
 .arc{position:absolute;bottom:-25px;width:100%;text-align:center;font-size:9px;letter-spacing:3px;opacity:.6}
-
 .chat{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:5px 15px 120px}
 .message{max-width:900px;margin:0 auto 12px;padding:12px 15px;border-radius:10px;line-height:1.45;font-size:15px;overflow-wrap:anywhere}
 .jarvis{background:rgba(0,160,220,.08);border-left:2px solid #00eaff}
 .user{background:rgba(255,255,255,.05);border-right:2px solid rgba(255,255,255,.4);color:#fff}
 .combat .jarvis{border-left-color:#ff3030}.cool .jarvis{border-left-color:#ff8a00}
 .label{display:block;margin-bottom:5px;font-size:9px;letter-spacing:2px;opacity:.55}
-
 .controls{position:absolute;left:0;right:0;bottom:0;min-height:82px;padding:9px 10px max(12px,env(safe-area-inset-bottom));background:rgba(0,8,12,.98);border-top:1px solid rgba(0,234,255,.35);z-index:500}
 .combat .controls{border-top-color:rgba(255,40,40,.5)}.cool .controls{border-top-color:rgba(255,140,0,.6)}
 .inputRow{display:flex;gap:7px;width:100%;max-width:900px;margin:auto}
@@ -81,8 +74,6 @@ button{cursor:pointer}
 #mic{width:48px;flex:0 0 48px;font-size:18px}#send{width:65px;flex:0 0 65px}
 .combat #mic,.combat #send{border-color:#ff3030;color:#ff3030}.cool #mic,.cool #send{border-color:#ff8a00;color:#ff8a00}
 #mic.listening{background:rgba(0,234,255,.3);box-shadow:0 0 18px rgba(0,234,255,.7)}
-
-/* MEDIA SCREENS */
 .mediaScreen{display:none;position:absolute;inset:68px 0 0;z-index:200;padding:18px 14px;overflow-y:auto;background:radial-gradient(circle at 50% 40%,rgba(0,180,255,.12),transparent 45%),linear-gradient(rgba(0,234,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,234,255,.035) 1px,transparent 1px),#000;background-size:auto,28px 28px,28px 28px,auto}
 .mediaScreen.show{display:block}
 #app.combat .mediaScreen{background:radial-gradient(circle at 50% 40%,rgba(255,0,0,.15),transparent 45%),linear-gradient(rgba(255,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,0,0,.035) 1px,transparent 1px),#000}
@@ -101,8 +92,6 @@ button{cursor:pointer}
 .mediaNote{max-width:680px;margin:18px auto;color:#888;font-size:11px;text-align:center;line-height:1.6}
 .backRow{display:flex;justify-content:center;margin-top:20px}
 .backRow button{min-width:180px}
-
-/* ATOM VISION */
 #atomScreen{display:none;position:absolute;inset:68px 0 0;z-index:220;overflow-y:auto;padding:14px;background:radial-gradient(ellipse at center,rgba(0,100,180,.16),transparent 65%),#02070b}
 #atomScreen.show{display:block}
 .atomHeading{text-align:center;font-size:21px;font-weight:bold;letter-spacing:5px;text-shadow:0 0 12px #00eaff,0 0 25px #007bff;margin:10px 0 5px}
@@ -129,7 +118,6 @@ button{cursor:pointer}
 #app.cool #atomScreen{background:radial-gradient(ellipse at center,rgba(130,70,0,.15),transparent 65%),#080602}
 #app.combat .atomToolbar button,#app.combat .atomUploadLabel,#app.combat .atomInfo{border-color:#ff4545;color:#ffaaaa}
 #app.cool .atomToolbar button,#app.cool .atomUploadLabel,#app.cool .atomInfo{border-color:#ff9b35;color:#ffd09b}
-
 @media(max-width:600px){
 .logo{font-size:18px}.status{font-size:7px;margin-right:178px}
 .coreArea{flex-basis:205px}.core{width:145px;height:145px}
@@ -142,7 +130,6 @@ button{cursor:pointer}
 @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(.9)}50%{transform:translate(-50%,-50%) scale(1.1)}}
 </style>
 </head>
-
 <body>
 <div id="app">
 <header class="header">
@@ -186,12 +173,10 @@ button{cursor:pointer}
 </div>
 
 <main class="main" id="homeScreen">
-<section class="coreArea">
-<div class="core">
+<section class="coreArea"><div class="core">
 <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="orb"></div>
 <div class="arc">ARC REACTOR</div>
-</div>
-</section>
+</div></section>
 <section id="chat" class="chat"></section>
 </main>
 
@@ -203,7 +188,6 @@ button{cursor:pointer}
 </div>
 </div>
 
-<!-- YOUTUBE -->
 <section id="youtubeScreen" class="mediaScreen">
 <div class="mediaTitle">YOUTUBE</div>
 <div class="mediaSubtitle">J.A.R.V.I.S. MEDIA INTERFACE</div>
@@ -217,7 +201,6 @@ button{cursor:pointer}
 <div class="backRow"><button id="youtubeBack" class="mediaButton" type="button">← BACK TO J.A.R.V.I.S.</button></div>
 </section>
 
-<!-- MOVIE THEATER -->
 <section id="movieScreen" class="mediaScreen">
 <div class="mediaTitle">🎬 MOVIE THEATER</div>
 <div class="mediaSubtitle">J.A.R.V.I.S. CINEMA INTERFACE</div>
@@ -232,11 +215,9 @@ button{cursor:pointer}
 <div class="backRow"><button id="movieBack" class="mediaButton" type="button">← BACK TO J.A.R.V.I.S.</button></div>
 </section>
 
-<!-- ATOM VISION -->
 <section id="atomScreen">
 <div class="atomHeading">ATOM VISION</div>
 <div class="atomSub">HOLOGRAPHIC OBJECT ANALYSIS SYSTEM</div>
-
 <div class="atomToolbar">
 <label class="atomUploadLabel" for="atomFile">📷 UPLOAD PHOTO</label>
 <input id="atomFile" type="file" accept="image/*" capture="environment">
@@ -244,41 +225,31 @@ button{cursor:pointer}
 <button id="atomExplode" type="button">✣ SPREAD PARTS</button>
 <button id="atomAssemble" type="button">⊕ REASSEMBLE</button>
 </div>
-
 <div id="atomCanvasWrap">
 <canvas id="atomCanvas"></canvas>
 <div class="atomHud topLeft">ATOM SYSTEM // ONLINE</div>
 <div class="atomHud topRight">3D HOLOGRAM<br>INTERACTIVE MODE</div>
 <div class="atomHud bottomLeft" id="atomModelStatus">MODEL: DEMONSTRATION OBJECT</div>
 </div>
-
 <div class="atomInfo">
 <div class="atomInfoTitle">COMPONENT ANALYSIS</div>
 <div id="atomPartName">SELECT A COMPONENT</div>
 <div id="atomPartDescription">Tap one of the hologram components to view its name and a basic description. Drag a component to move it away from the model.</div>
 </div>
-
 <div class="atomPhotoArea">
 <h3>IMAGE INPUT</h3>
 <div style="font-size:11px;color:#9dbac5;line-height:1.5">Upload a photo to display it here as a reference for your object.</div>
 <img id="atomPhoto" alt="Uploaded object reference">
 <div id="atomPhotoMessage" style="font-size:10px;color:#819ba8;margin-top:8px">NO PHOTO LOADED.</div>
 </div>
-
-<div class="atomDisclaimer">
-DEMO MODE: The interactive hologram is a sample model. Uploading a photo does not automatically create a 3D model yet. Real photo-to-3D conversion requires an AI 3D-generation service. Drag the parts, rotate the model, or use the zoom controls.
-</div>
-
-<div class="backRow">
-<button id="atomBack" class="mediaButton atomBack" type="button">← BACK TO J.A.R.V.I.S.</button>
-</div>
+<div class="atomDisclaimer">DEMO MODE: The interactive hologram is a sample model. Uploading a photo does not automatically create a 3D model yet. Real photo-to-3D conversion requires an AI 3D-generation service. Drag the parts, rotate the model, or use the zoom controls.</div>
+<div class="backRow"><button id="atomBack" class="mediaButton atomBack" type="button">← BACK TO J.A.R.V.I.S.</button></div>
 </section>
 </div>
 
 <script>
 "use strict";
 
-/* ELEMENTS */
 const app=document.getElementById("app");
 const input=document.getElementById("input");
 const mic=document.getElementById("mic");
@@ -313,7 +284,6 @@ const atomBack=document.getElementById("atomBack");
 let processing=false,combatMode=false,coolMode=false,selectedVoice="jarvis";
 let memory={name:"",lastQuestion:"",lastAnswer:""};
 
-/* SCREEN NAVIGATION */
 function closeAllScreens(){
  youtubeScreen.classList.remove("show");
  movieScreen.classList.remove("show");
@@ -322,17 +292,9 @@ function closeAllScreens(){
  moviePlayer.src="";
  commandsPanel.classList.remove("show");
 }
-function openYouTube(){
- closeAllScreens();
- youtubeScreen.classList.add("show");
- youtubeStatus.textContent="MEDIA SYSTEM READY. SEARCH FOR A VIDEO OR PASTE A VIDEO LINK.";
-}
+function openYouTube(){closeAllScreens();youtubeScreen.classList.add("show");youtubeStatus.textContent="MEDIA SYSTEM READY. SEARCH FOR A VIDEO OR PASTE A VIDEO LINK.";}
 function closeYouTube(){youtubeScreen.classList.remove("show");youtubePlayer.src="";}
-function openMovies(){
- closeAllScreens();
- movieScreen.classList.add("show");
- movieStatus.textContent="CINEMA SYSTEM READY. SEARCH FOR A MOVIE OR PASTE A MOVIE LINK.";
-}
+function openMovies(){closeAllScreens();movieScreen.classList.add("show");movieStatus.textContent="CINEMA SYSTEM READY. SEARCH FOR A MOVIE OR PASTE A MOVIE LINK.";}
 function closeMovies(){movieScreen.classList.remove("show");moviePlayer.src="";}
 function openAtom(){
  closeAllScreens();
@@ -341,7 +303,6 @@ function openAtom(){
 }
 function closeAtom(){atomScreen.classList.remove("show");}
 
-/* YOUTUBE */
 function getYouTubeID(value){
  value=value.trim();
  if(/^[a-zA-Z0-9_-]{11}$/.test(value))return value;
@@ -350,11 +311,7 @@ function getYouTubeID(value){
   if(url.hostname==="youtu.be"||url.hostname.endsWith(".youtu.be"))id=url.pathname.split("/").filter(Boolean)[0]||"";
   else if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(url.hostname)){
    id=url.searchParams.get("v")||"";
-   if(!id){
-    const parts=url.pathname.split("/").filter(Boolean);
-    const index=parts.findIndex(part=>["embed","shorts","live"].includes(part));
-    if(index!==-1)id=parts[index+1]||"";
-   }
+   if(!id){const parts=url.pathname.split("/").filter(Boolean);const index=parts.findIndex(part=>["embed","shorts","live"].includes(part));if(index!==-1)id=parts[index+1]||"";}
   }
   return /^[a-zA-Z0-9_-]{11}$/.test(id)?id:null;
  }catch{return null;}
@@ -363,8 +320,7 @@ function playYouTubeVideo(value){
  const id=getYouTubeID(value);
  if(!id){youtubeStatus.textContent="INVALID VIDEO LINK. PLEASE PASTE A REGULAR YOUTUBE VIDEO LINK.";return false;}
  youtubePlayer.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0";
- youtubeStatus.textContent="VIDEO LOADED. ENJOY YOUR VIDEO.";
- return true;
+ youtubeStatus.textContent="VIDEO LOADED. ENJOY YOUR VIDEO.";return true;
 }
 function searchYouTube(){
  const query=youtubeInput.value.trim();
@@ -378,7 +334,6 @@ youtubeBack.addEventListener("click",closeYouTube);
 youtubeSearchBtn.addEventListener("click",searchYouTube);
 youtubeInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchYouTube();});
 
-/* MOVIE THEATER */
 function getArchiveID(value){
  value=value.trim();
  if(/^[a-zA-Z0-9._-]+$/.test(value))return value;
@@ -395,8 +350,7 @@ function playArchiveMovie(value){
  const id=getArchiveID(value);
  if(!id){movieStatus.textContent="I COULDN'T RECOGNIZE THAT MOVIE LINK. USE AN ARCHIVE.ORG MOVIE PAGE LINK.";return false;}
  moviePlayer.src="https://archive.org/embed/"+encodeURIComponent(id);
- movieStatus.textContent="MOVIE PLAYER LOADED. IF THE TITLE ALLOWS EMBEDDING, PLAYBACK SHOULD BEGIN.";
- return true;
+ movieStatus.textContent="MOVIE PLAYER LOADED. IF THE TITLE ALLOWS EMBEDDING, PLAYBACK SHOULD BEGIN.";return true;
 }
 function searchMovies(){
  const query=movieInput.value.trim();
@@ -415,35 +369,65 @@ movieSearchBtn.addEventListener("click",searchMovies);
 movieBrowseBtn.addEventListener("click",browseFreeMovies);
 movieInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchMovies();});
 
-/* ATOM VISION PHOTO */
+/* ATOM VISION PHOTO - UPDATED */
 const atomFile=document.getElementById("atomFile");
 const atomPhoto=document.getElementById("atomPhoto");
 const atomPhotoMessage=document.getElementById("atomPhotoMessage");
+
 atomFile.addEventListener("change",()=>{
  const file=atomFile.files&&atomFile.files[0];
  if(!file)return;
+
  if(!file.type.startsWith("image/")){
   atomPhotoMessage.textContent="PLEASE SELECT AN IMAGE FILE.";
   return;
  }
+
  const reader=new FileReader();
+
  reader.onload=()=>{
-  atomPhoto.src=reader.result;
+  const imageData=reader.result;
+  atomPhoto.src=imageData;
   atomPhoto.classList.add("show");
-  atomPhotoMessage.textContent="PHOTO LOADED: "+file.name+" — DISPLAYED AS A REFERENCE IMAGE.";
-  document.getElementById("atomModelStatus").textContent="MODEL: DEMONSTRATION OBJECT // PHOTO REFERENCE LOADED";
+  atomPhotoMessage.textContent="PHOTO LOADED: "+file.name;
+  document.getElementById("atomModelStatus").textContent="MODEL: PHOTO HOLOGRAM LOADED";
+
+  if(typeof window.updateAtomPhoto==="function"){
+   window.updateAtomPhoto(imageData);
+  }else{
+   atomPhotoMessage.textContent="PHOTO PREVIEW LOADED. THE 3D DISPLAY IS STILL STARTING.";
+  }
  };
- reader.onerror=()=>{atomPhotoMessage.textContent="COULD NOT READ THAT IMAGE."};
+
+ reader.onerror=()=>{
+  atomPhotoMessage.textContent="COULD NOT READ THAT IMAGE.";
+ };
+
  reader.readAsDataURL(file);
 });
+
 atomBtn.addEventListener("click",openAtom);
 atomBack.addEventListener("click",closeAtom);
 
 /* VOICE */
-const voicePresets={jarvis:{rate:.88,pitch:.72},sonic:{rate:1.25,pitch:1.45},mario:{rate:.95,pitch:1.65},mickey:{rate:1.05,pitch:1.85},spongebob:{rate:1.12,pitch:1.65},normal:{rate:1,pitch:1}};
+const voicePresets={
+ jarvis:{rate:.88,pitch:.72},
+ sonic:{rate:1.25,pitch:1.45},
+ mario:{rate:.95,pitch:1.65},
+ mickey:{rate:1.05,pitch:1.85},
+ spongebob:{rate:1.12,pitch:1.65},
+ normal:{rate:1,pitch:1}
+};
 voiceSelect.addEventListener("change",()=>{
  selectedVoice=voiceSelect.value;
- const names={jarvis:"J.A.R.V.I.S. original voice selected.",sonic:"Sonic-style voice selected! Gotta go fast!",mario:"Mario-style voice selected! Let's-a go!",mickey:"Mickey-style voice selected! Oh boy!",spongebob:"SpongeBob-style voice selected! I'm ready!",normal:"Normal voice selected."};
+ const names={
+  jarvis:"J.A.R.V.I.S. original voice selected.",
+  sonic:"Sonic-style voice selected! Gotta go fast!",
+  mario:"Mario-style voice selected! Let's-a go!",
+  mickey:"Mickey-style voice selected! Oh boy!",
+  spongebob:"SpongeBob-style voice selected! I'm ready!",
+  normal:"Normal voice selected."
+ };
  addMessage(names[selectedVoice],"jarvis",true);
 });
 commandsBtn.addEventListener("click",()=>commandsPanel.classList.toggle("show"));
@@ -598,11 +582,7 @@ function algebraResponse(q){
  m=q.match(/y\s*=\s*(-?\d+(?:\.\d+)?)x\s*([+-])\s*(\d+(?:\.\d+)?)/i);
  if(m){const slope=parseFloat(m[1]),b=(m[2]==="-"?-1:1)*parseFloat(m[3]);return `In y = mx + b, the slope m is ${slope} and the y-intercept b is ${b}.`;}
  m=q.match(/slope.*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\).*?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/i);
- if(m){
-  const x1=+m[1],y1=+m[2],x2=+m[3],y2=+m[4];
-  if(x2!==x1)return `Using m = (y₂ − y₁)/(x₂ − x₁), the slope is ${(y2-y1)/(x2-x1)}.`;
-  return "The slope is undefined because the line is vertical.";
- }
+ if(m){const x1=+m[1],y1=+m[2],x2=+m[3],y2=+m[4];if(x2!==x1)return `Using m = (y₂ − y₁)/(x₂ − x₁), the slope is ${(y2-y1)/(x2-x1)}.`;return "The slope is undefined because the line is vertical.";}
  return null;
 }
 
@@ -660,7 +640,6 @@ const knowledge={
 };
 function findKnowledge(q){for(const key in knowledge){if(q.includes(key))return knowledge[key];}return null;}
 
-/* JOKES AND SIMPLE */
 const jokes=["Why did the computer get cold? It left its Windows open.","Why was the math book sad? It had too many problems.","Why don't scientists trust atoms? Because they make up everything.","What is a computer's favorite snack? Microchips.","Why did the robot go on vacation? It needed to recharge.","Why was the computer tired? It had too many tabs open.","Why did the photon refuse to check a bag? It was traveling light.","Why did the programmer quit his job? He didn't get arrays.","What do you call an AI that sings badly? Artificial noise."];
 const coolResponses=["idk bro 😭","Bro you might wanna figure that one out yourself lol.","Uh... that's crazy bro. 😭","Honestly? I got no clue bro.","Bro really pulled up with that question 💀","I could answer that... but you gotta use your brain sometimes bro.","Nah bro I'm not doing your homework for free 😭","That's between you and Google bro.","Bro said 'J.A.R.V.I.S., think for me' 😭","I ain't gonna lie bro, figure that one out yourself.","Skibidi... I have absolutely no idea bro 💀","Bro I'm an assistant, not a mind reader 😭","You got this bro. Probably. 💀","I'm gonna let you cook on that one.","Bro really thought I had the answer to everything 😭"];
 function coolQuestionReply(){return coolResponses[Math.floor(Math.random()*coolResponses.length)];}
@@ -825,7 +804,6 @@ if(SpeechRecognition){
 function stopListening(){listening=false;mic.classList.remove("listening");mic.textContent="🎙️";updateStatus();}
 if("speechSynthesis"in window)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
 
-/* STARTUP */
 addMessage("Good day. J.A.R.V.I.S. systems are online. How may I assist you?","jarvis",true);
 </script>
 
@@ -855,6 +833,10 @@ let animationFrame=0;
 let activePointers=new Map();
 let pinchStartDistance=0;
 let pinchStartZoom=zoom;
+
+/* HOLOGRAPHIC PHOTO PANEL */
+let photoPanel=null;
+let photoTexture=null;
 
 const cyanMaterial=new THREE.MeshStandardMaterial({
  color:0x00cfff,
@@ -899,8 +881,138 @@ function addPart(name,description,geometry,material,position,spread){
  return mesh;
 }
 
+/* Creates a floating photo screen inside the hologram. */
+function createPhotoPanel(){
+ photoPanel=new THREE.Group();
+
+ const backing=new THREE.Mesh(
+  new THREE.PlaneGeometry(1.8,1.5),
+  new THREE.MeshBasicMaterial({
+   color:0x00334d,
+   transparent:true,
+   opacity:.35,
+   side:THREE.DoubleSide
+  })
+ );
+ photoPanel.add(backing);
+
+ const frameGeometry=new THREE.EdgesGeometry(
+  new THREE.PlaneGeometry(1.85,1.55)
+ );
+ const frame=new THREE.LineSegments(
+  frameGeometry,
+  new THREE.LineBasicMaterial({
+   color:0x00dfff,
+   transparent:true,
+   opacity:.95
+  })
+ );
+ photoPanel.add(frame);
+
+ const imageMaterial=new THREE.MeshBasicMaterial({
+  color:0xffffff,
+  transparent:true,
+  opacity:1,
+  side:THREE.DoubleSide,
+  depthWrite:false
+ });
+
+ const imagePlane=new THREE.Mesh(
+  new THREE.PlaneGeometry(1.65,1.3),
+  imageMaterial
+ );
+ imagePlane.position.z=.025;
+ photoPanel.add(imagePlane);
+
+ photoPanel.userData.imagePlane=imagePlane;
+
+ /* Position the photo panel beside the demonstration object. */
+ photoPanel.position.set(2.15,.15,-1.8);
+ model.add(photoPanel);
+
+ /* Add subtle holographic scan lines. */
+ const scanMaterial=new THREE.LineBasicMaterial({
+  color:0x00cfff,
+  transparent:true,
+  opacity:.22
+ });
+
+ for(let i=0;i<9;i++){
+  const y=-.65+i*.16;
+  const points=[
+   new THREE.Vector3(-.8,y,.04),
+   new THREE.Vector3(.8,y,.04)
+  ];
+  const line=new THREE.Line(
+   new THREE.BufferGeometry().setFromPoints(points),
+   scanMaterial
+  );
+  photoPanel.add(line);
+ }
+}
+
+/* Called by the regular photo-upload script. */
+window.updateAtomPhoto=function(imageData){
+ if(!photoPanel){
+  statusLabel.textContent="PHOTO LOADED. HOLOGRAM IS STARTING.";
+  return;
+ }
+
+ const loader=new THREE.TextureLoader();
+
+ loader.load(
+  imageData,
+  texture=>{
+   if(photoTexture)photoTexture.dispose();
+
+   photoTexture=texture;
+   photoTexture.colorSpace=THREE.SRGBColorSpace;
+
+   if(renderer){
+    photoTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+   }
+
+   const image=texture.image;
+   const aspect=image.width/image.height;
+
+   let width=1.65;
+   let height=width/aspect;
+
+   if(height>1.3){
+    height=1.3;
+    width=height*aspect;
+   }
+
+   const imagePlane=photoPanel.userData.imagePlane;
+
+   imagePlane.geometry.dispose();
+   imagePlane.geometry=new THREE.PlaneGeometry(width,height);
+   imagePlane.material.map=texture;
+   imagePlane.material.needsUpdate=true;
+
+   photoPanel.visible=true;
+
+   statusLabel.textContent="MODEL: HOLOGRAPHIC PHOTO DISPLAYING";
+   partName.textContent="UPLOADED OBJECT PHOTO";
+   partDescription.textContent="Your uploaded image is now displayed inside the holographic viewer. This is a visual reference, not an automatically generated 3D model.";
+   document.getElementById("atomPhotoMessage").textContent="PHOTO LOADED AND DISPLAYING IN THE HOLOGRAM.";
+  },
+  undefined,
+  error=>{
+   console.error("Photo hologram error:",error);
+   statusLabel.textContent="PHOTO DISPLAY ERROR";
+   document.getElementById("atomPhotoMessage").textContent="THE PHOTO PREVIEW LOADED, BUT THE HOLOGRAM COULD NOT DISPLAY IT.";
+  }
+ );
+};
+
 function createHologram(){
- if(atomReady)return;
+ /* FIX: Resize the existing renderer whenever ATOM VISION is opened. */
+ if(atomReady){
+  resizeRenderer();
+  return;
+ }
+
  atomReady=true;
 
  scene=new THREE.Scene();
@@ -931,6 +1043,9 @@ function createHologram(){
 
  model=new THREE.Group();
  scene.add(model);
+
+ /* Add the holographic photo screen to the model group. */
+ createPhotoPanel();
 
  const floorGrid=new THREE.GridHelper(12,24,0x006caa,0x003044);
  floorGrid.position.y=-2.2;
@@ -984,8 +1099,10 @@ function createHologram(){
 
 function resizeRenderer(){
  if(!renderer||!camera)return;
+
  const width=Math.max(1,wrap.clientWidth);
  const height=Math.max(1,wrap.clientHeight);
+
  renderer.setSize(width,height,false);
  camera.aspect=width/height;
  camera.updateProjectionMatrix();
@@ -993,14 +1110,19 @@ function resizeRenderer(){
 
 function animate(){
  animationFrame=requestAnimationFrame(animate);
+
  if(!renderer)return;
+
  if(!dragging&&!rotating){
   model.rotation.y+=.002;
  }
+
  model.rotation.x=rotation.x;
  model.rotation.y+=0;
+
  camera.position.set(0,1.2,zoom);
  camera.lookAt(0,0,0);
+
  renderer.render(scene,camera);
 }
 
@@ -1013,17 +1135,21 @@ function getPointer(event){
 
 function selectPart(part){
  selectedPart=part;
+
  if(!part){
   partName.textContent="SELECT A COMPONENT";
   partDescription.textContent="Tap one of the hologram components to view its name and a basic description. Drag a component to move it away from the model.";
   return;
  }
+
  partName.textContent=part.userData.name;
  partDescription.textContent=part.userData.description+" Drag this component to move it away from the model, then drag it back toward its original position.";
 }
 
 function pointerDown(event){
- if(!atomScreen.classList.contains("show"))return;
+ /* FIX: Get the screen element directly instead of using an undefined variable. */
+ if(!document.getElementById("atomScreen").classList.contains("show"))return;
+
  canvas.setPointerCapture(event.pointerId);
  activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
 
@@ -1056,11 +1182,13 @@ function pointerDown(event){
 
 function pointerMove(event){
  if(!activePointers.has(event.pointerId))return;
+
  activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
 
  if(activePointers.size===2){
   const points=[...activePointers.values()];
   const distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
+
   if(pinchStartDistance>0){
    zoom=THREE.MathUtils.clamp(pinchStartZoom-(distance-pinchStartDistance)*.018,3,12);
   }
@@ -1073,8 +1201,10 @@ function pointerMove(event){
 
  if(dragging&&selectedPart){
   getPointer(event);
+
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-selectedPart.position.z);
   const intersection=new THREE.Vector3();
+
   if(raycaster.ray.intersectPlane(plane,intersection)){
    const localPoint=model.worldToLocal(intersection.clone());
    selectedPart.position.x=localPoint.x;
@@ -1090,9 +1220,11 @@ function pointerMove(event){
 
 function pointerUp(event){
  activePointers.delete(event.pointerId);
+
  if(activePointers.size===0){
   dragging=false;
   rotating=false;
+  pinchStartDistance=0;
  }
 }
 
@@ -1111,10 +1243,11 @@ function setPartsSpread(spread){
   const target=spread?part.userData.spread:part.userData.home;
   part.position.copy(target);
  });
+
  if(spread){
   statusLabel.textContent="MODEL: COMPONENTS SPREAD";
  }else{
-  statusLabel.textContent="MODEL: FULLY ASSEMBLED";
+  statusLabel.textContent=photoTexture?"MODEL: PHOTO HOLOGRAM LOADED":"MODEL: FULLY ASSEMBLED";
  }
 }
 
@@ -1124,7 +1257,11 @@ function resetModel(){
  setPartsSpread(false);
  selectPart(null);
  zoom=6.5;
- statusLabel.textContent="MODEL: DEMONSTRATION OBJECT";
+ if(photoTexture){
+  statusLabel.textContent="MODEL: PHOTO HOLOGRAM LOADED";
+ }else{
+  statusLabel.textContent="MODEL: DEMONSTRATION OBJECT";
+ }
 }
 
 resetButton.addEventListener("click",resetModel);
