@@ -303,9 +303,9 @@ function addMessage(text,who="jarvis",voice=false){
  const box=document.createElement("div"),label=document.createElement("span"),content=document.createElement("div");
  box.className="message "+(who==="user"?"user":"jarvis");
  label.className="label";label.textContent=who==="user"?"YOU":(ultronMode?"ULTRON":"J.A.R.V.I.S.");
- content.textContent=text;box.append(label,content);chat.append(box);
+ content.textContent=(voice&&who==="jarvis"&&!ultronMode)?"":text;box.append(label,content);chat.append(box);
  requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);
- if(voice&&who==="jarvis"){if(ultronMode)speakUltron(text);else speak(text);}
+ if(voice&&who==="jarvis"){if(ultronMode)speakUltron(text);else speak(text,()=>{content.textContent=text;chat.scrollTop=chat.scrollHeight;});}
 }
 const voicePresets={jarvis:{rate:.94,pitch:.84},sonic:{rate:1.25,pitch:1.45},mario:{rate:.95,pitch:1.65},mickey:{rate:1.05,pitch:1.85},spongebob:{rate:1.12,pitch:1.65},normal:{rate:1,pitch:1}};
 function chooseJarvisVoice(voices){
@@ -347,8 +347,8 @@ function stopCurrentVoiceAudio(){
  if("speechSynthesis"in window)speechSynthesis.cancel();
 }
 function stopVoicePlayback(){voiceSessionId++;stopCurrentVoiceAudio();}
-function speakWithSystemVoice(spoken){
- if(!("speechSynthesis"in window))return;
+function speakWithSystemVoice(spoken,onStart){
+ if(!("speechSynthesis"in window)){if(onStart)onStart();return;}
  try{
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(spoken),p=voicePresets[selectedVoice]||voicePresets.jarvis;
@@ -357,16 +357,17 @@ function speakWithSystemVoice(spoken){
   u.volume=1;
   const voices=speechSynthesis.getVoices(),v=chooseJarvisVoice(voices);
   if(v)u.voice=v;
+  let shown=false;u.onstart=()=>{if(!shown&&onStart){shown=true;onStart();}};
   speechSynthesis.speak(u);
- }catch(e){console.warn(e);}
+ }catch(e){console.warn(e);if(onStart)onStart();}
 }
-async function speak(text){
+async function speak(text,onStart){
  const session=++voiceSessionId;stopCurrentVoiceAudio();
  const spoken=String(text).replace(/\bW(?:[-\s]*W)+[-\s]*ait\b/gi,"Wait").replace(/J\s*\.?\s*A\s*\.?\s*R\s*\.?\s*V\s*\.?\s*I\s*\.?\s*S\s*\.?/gi,"Jarvis").replace(/\b([A-Za-z])(?:-\1)+-?\1?([A-Za-z]+)\b/gi,"$1$2").replace(/\bAI\b/g,"A I").replace(/\s+([,.;!?])/g,"$1");
  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
  if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
  if("speechSynthesis"in window)speechSynthesis.cancel();
- if(selectedVoice!=="jarvis"&&selectedVoice!=="jarvis-movie"){speakWithSystemVoice(spoken);return;}
+ if(selectedVoice!=="jarvis"&&selectedVoice!=="jarvis-movie"){speakWithSystemVoice(spoken,onStart);return;}
  if(selectedVoice==="jarvis-movie"){
   try{
    setNeuralStatus("CONNECTING TO MOVIE-STYLE VOICE…");
@@ -389,10 +390,10 @@ async function speak(text){
      if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
      const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
      const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
-     await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};source.start(0);});
+     await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};if(onStart){onStart();onStart=null;}source.start(0);});
     }else{
      const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
-     await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;player.play().catch(reject);}).finally(()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;});
+     await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;if(onStart){onStart();onStart=null;}player.play().catch(reject);}).finally(()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;});
     }
    }
    setNeuralStatus("READY — COMMUNITY J.A.R.V.I.S. VOICE");
@@ -413,15 +414,15 @@ async function speak(text){
    if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
    const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
    const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
-   source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;};source.start(0);
+   source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;};if(onStart){onStart();onStart=null;}source.start(0);
   }else{
    const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
    player.onended=()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;};
-   await player.play();
+   if(onStart){onStart();onStart=null;}await player.play();
   }
  }catch(error){
   if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
-  speakWithSystemVoice(spoken);
+  speakWithSystemVoice(spoken,onStart);
  }
 }
 function speakUltron(text){
