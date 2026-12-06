@@ -572,7 +572,7 @@ $("openSfm").onclick=()=>{
  $("atomEngineStatus").textContent="INITIALIZING LOCAL PHOTOGRAMMETRY ENGINE…";
  if(!frame.dataset.started){
   frame.onload=()=>{$("atomEngineStatus").textContent="ATOM ENGINE LOADED. ADD YOUR PHOTOS IN THE ENGINE BELOW.";};
-  frame.src=new URL("photogrammetry/",document.baseURI).href;
+  frame.src="https://wearethesuperevans-collab.github.io/JARVIS-/photogrammetry/";
   frame.dataset.started="1";
  }
  wrap.style.display="block";$("atomEngineClose").style.display="inline-block";
