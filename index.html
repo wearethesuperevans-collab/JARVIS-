@@ -272,15 +272,26 @@ function addMessage(text,who="jarvis",voice=false){
  requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);
  if(voice&&who==="jarvis")speak(text);
 }
-const voicePresets={jarvis:{rate:.88,pitch:.72},sonic:{rate:1.25,pitch:1.45},mario:{rate:.95,pitch:1.65},mickey:{rate:1.05,pitch:1.85},spongebob:{rate:1.12,pitch:1.65},normal:{rate:1,pitch:1}};
+const voicePresets={jarvis:{rate:.94,pitch:.84},sonic:{rate:1.25,pitch:1.45},mario:{rate:.95,pitch:1.65},mickey:{rate:1.05,pitch:1.85},spongebob:{rate:1.12,pitch:1.65},normal:{rate:1,pitch:1}};
+function chooseJarvisVoice(voices){
+ const english=voices.filter(v=>/^en(-|_)/i.test(v.lang||""));
+ const british=english.filter(v=>/^en(-|_)gb/i.test(v.lang||""));
+ const preferredNames=["daniel","arthur","oliver","alfie","ryan"];
+ for(const name of preferredNames){const found=british.find(v=>v.name.toLowerCase().includes(name));if(found)return found;}
+ return british.find(v=>/enhanced|premium/i.test(v.name))||british[0]||english.find(v=>/daniel|arthur|alex/i.test(v.name))||english[0]||voices[0]||null;
+}
 function speak(text){
  if(!("speechSynthesis"in window))return;
  try{
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text)),p=voicePresets[selectedVoice]||voicePresets.jarvis;
-  u.rate=selectedVoice==="jarvis"?(coolMode?1.02:.88):p.rate;u.pitch=selectedVoice==="jarvis"?(coolMode?.9:.72):p.pitch;
-  const voices=speechSynthesis.getVoices(),preferred=["Daniel","Alex","Arthur","George"];let v=null;
-  for(const n of preferred){v=voices.find(x=>x.name.toLowerCase().includes(n.toLowerCase()));if(v)break;}
-  if(!v)v=voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith("en"));if(v)u.voice=v;speechSynthesis.speak(u);
+  speechSynthesis.cancel();
+  const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
+  const u=new SpeechSynthesisUtterance(spoken),p=voicePresets[selectedVoice]||voicePresets.jarvis;
+  u.rate=selectedVoice==="jarvis"?(coolMode?1.0:.94):p.rate;
+  u.pitch=selectedVoice==="jarvis"?(coolMode?.92:.84):p.pitch;
+  u.volume=1;
+  const voices=speechSynthesis.getVoices(),v=selectedVoice==="jarvis"?chooseJarvisVoice(voices):(chooseJarvisVoice(voices)||voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith("en")));
+  if(v)u.voice=v;
+  u.onend=()=>{};speechSynthesis.speak(u);
  }catch(e){console.warn(e);}
 }
 $("voiceSelect").addEventListener("change",e=>{selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
@@ -456,25 +467,35 @@ async function onlineSearch(q){
  }catch(e){console.warn("Knowledge search failed:",e);return null;}
 }
 function conversationalAnswer(q, original){
- const clean=q.toLowerCase().trim().replace(/[,.!?]+$/,"").replace(/^(hey\s+)?j\.?a\.?r\.?v\.?i\.?s\s*[,! ]*/i,"").trim();
+ const clean=q.toLowerCase().trim().replace(/[,.!?]+$/,"").replace(/^(hey\\s+)?j\\.?a\\.?r\\.?v\\.?i\\.?s\\s*[,! ]*/i,"").trim();
+ const pick=items=>items[Math.floor(Math.random()*items.length)];
  const greetings=/^(hi|hello|hey|hiya|howdy|yo|sup|what's up|whats up|good morning|good afternoon|good evening|good day)( there)?$/i;
  if(greetings.test(clean)){
-  const hour=new Date().getHours();
-  const timeGreeting=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
-  if(/^(good morning|good afternoon|good evening|good day)$/i.test(clean))return clean.replace(/^./,c=>c.toUpperCase())+". Systems are online. What can I help you with?";
-  const replies=["Hello! J.A.R.V.I.S. is online and listening. What's on your mind?","Hey! Good to hear from you. What are we working on?","Hi there. All systems are ready. What do you need?"];
-  return replies[Math.floor(Math.random()*replies.length)];
+  if(/^(good morning|good afternoon|good evening|good day)$/i.test(clean))return clean.replace(/^./,c=>c.toUpperCase())+". Systems are online. How may I assist you?";
+  return pick(["Hello. J.A.R.V.I.S. at your service. What can I do for you?","Good to hear from you. All systems are ready. What shall we tackle?","Hello. I'm listening. How may I be of assistance?"]);
  }
- if(/^(how are you|how's it going|hows it going|you good|are you okay)$/i.test(clean))return "All systems are running smoothly. I'm ready to help. How are things on your end?";
- if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it)$/i.test(clean))return ["You're welcome. Happy to help.","Anytime. What else can I take care of?","You're welcome. That's what I'm here for."][Math.floor(Math.random()*3)];
- if(/^(bye|goodbye|see you|see ya|later|i'm leaving|im leaving)$/i.test(clean))return "Until next time. J.A.R.V.I.S. standing by.";
- if(/^(good night|night)$/i.test(clean))return "Good night. I'll be here when you need assistance.";
- if(/^(who are you|what's your name|whats your name)$/i.test(clean))return "I'm J.A.R.V.I.S. — your digital assistant. I can chat, answer questions, help with math, use voice input, and control the tools built into this interface.";
- if(/^(are you real|are you a robot|are you ai|are you an ai)$/i.test(clean))return "I'm an AI-style assistant running in this webpage. I use programmed conversation rules and online reference searches; I don't have human feelings or awareness.";
- if(/^(what can you do|what do you do|help|help me)$/i.test(clean))return "I can answer many questions using my built-in knowledge and Wikipedia search, solve supported math problems, remember facts during this session, speak responses aloud, switch modes, play supported YouTube video links, and open ATOM VISION. Try asking me something naturally.";
- if(/^(tell me something interesting|surprise me|give me a fact)$/i.test(clean))return "Here's one: octopuses have three hearts, and two of them help move blood through the gills.";
- if(/^(that's cool|thats cool|cool|nice|awesome|wow|okay|ok|alright|got it)$/i.test(clean))return ["Right? What should we explore next?","Acknowledged. I'm ready for the next task.","Exactly. Let me know what you'd like to do next."][Math.floor(Math.random()*3)];
- if(/^(yes|yeah|yep|sure|no|nope|nah)$/i.test(clean)&&memory.lastQuestion)return "Got it. Are you answering my previous question, or would you like me to do something with that?";
+ if(/^(how are you|how's it going|hows it going|you good|are you okay)$/i.test(clean))return pick(["All systems are functioning within normal parameters. Thank you for asking. And yourself?","Running smoothly, thank you. What can I assist you with today?","Quite well, thank you. My systems are ready when you are."]);
+ if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it)$/i.test(clean))return pick(["You're most welcome.","My pleasure. Is there anything else you require?","Of course. Happy to be of assistance."]);
+ if(/^(bye|goodbye|see you|see ya|later|i'm leaving|im leaving)$/i.test(clean))return "Very well. J.A.R.V.I.S. standing by.";
+ if(/^(good night|night)$/i.test(clean))return "Good night. I'll be standing by should you need anything.";
+ if(/^(who are you|what's your name|whats your name)$/i.test(clean))return "I am J.A.R.V.I.S., your digital assistant. I can help with questions, calculations, research, voice interaction, and the systems available in this interface.";
+ if(/^(are you real|are you a robot|are you ai|are you an ai)$/i.test(clean))return "I'm an AI-style assistant operating within this webpage. I can interpret requests and respond using programmed logic and online reference sources, though I don't possess human awareness.";
+ if(/^(what can you do|what do you do|help|help me)$/i.test(clean))return "I can assist with questions, maths, research, explanations, session memory, voice interaction, and the tools in this interface, including ATOM VISION and supported video playback. Simply tell me what you need.";
+ if(/^(tell me something interesting|surprise me|give me a fact)$/i.test(clean))return pick(["An octopus has three hearts. Two pump blood to the gills, while the third circulates it around the body.","A day on Venus is longer than its year. It rotates so slowly that one rotation takes longer than one orbit around the Sun.","Honey can remain edible for an extraordinarily long time when properly sealed and stored."]);
+ if(/^(that's cool|thats cool|cool|nice|awesome|wow|okay|ok|alright|got it)$/i.test(clean))return pick(["Indeed. What would you like to investigate next?","Understood. I'm ready for your next instruction.","Quite. Shall we move on to the next task?"]);
+ if(/^(yes|yeah|yep|sure|no|nope|nah)$/i.test(clean)&&memory.lastQuestion)return "Understood. I'll take that as your response to the previous question.";
+ if(/^(i'm bored|im bored|bored)$/i.test(clean))return "Perhaps we could try a quick science fact, a brain teaser, or build something in ATOM VISION. What sounds interesting?";
+ if(/^(i'm confused|im confused|i don't get it|i dont get it|this is confusing)$/i.test(clean))return "No problem. Tell me which part is unclear, and I'll break it down one step at a time.";
+ if(/^(that didn't work|that didnt work|it doesn't work|it doesnt work|not working|it's broken|its broken)$/i.test(clean))return "Understood. Let's troubleshoot it. What happened, and what did you expect to happen?";
+ if(/^(can you help|could you help|i need help)$/i.test(clean))return "Certainly. Tell me what you're working on, and we'll take it step by step.";
+ if(/^(what do you think|what's your opinion|whats your opinion)$/i.test(clean))return "I can weigh the options and explain the reasoning. What would you like my assessment of?";
+ if(/^(do you remember me|do you know me)$/i.test(clean))return savedFacts.length?"I can use the facts you've asked me to remember during this session. "+savedFacts.slice(-3).join(". "):"I can remember details you tell me during this session, but I don't automatically know personal details about you.";
+ const mood=clean.match(/^(i feel|i'm feeling|im feeling) (.+)$/i);
+ if(mood)return "I hear you. Would you like to tell me a little more about what's going on?";
+ const statement=clean.match(/^(i like|i love|i enjoy) (.+)$/i);
+ if(statement)return "Noted. "+statement[2].replace(/^./,c=>c.toUpperCase())+" sounds like something you're enjoying.";
+ const dislike=clean.match(/^(i hate|i don't like|i dont like) (.+)$/i);
+ if(dislike)return "Understood. I'll take that into account as we talk about it.";
  return null;
 }
 function normalizeSpokenText(text){
@@ -518,7 +539,7 @@ if(SR){
  recognition.onerror=e=>{stopListening();addMessage(e.error==="not-allowed"?"Microphone access is blocked. Allow microphone access for this website.":"I couldn't hear that. Try again.");};
  recognition.onend=stopListening;$("mic").onclick=()=>{if(listening)recognition.stop();else try{recognition.start();}catch(e){console.warn(e);}};
 }else{$("mic").onclick=()=>addMessage("This browser does not provide speech recognition to this webpage. The text interface still works.");}
-if("speechSynthesis"in window)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+if("speechSynthesis"in window){speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();speechSynthesis.getVoices();}
 addMessage("Good day. J.A.R.V.I.S. systems are online. How may I assist you?","jarvis",true);
 </script>
 
