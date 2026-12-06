@@ -33,6 +33,8 @@ button{cursor:pointer}
 .coreArea{flex:0 0 205px;display:flex;align-items:center;justify-content:center}
 .core{position:relative;width:155px;height:155px}
 .ring{position:absolute;inset:0;border:2px solid rgba(0,234,255,.4);border-radius:50%}
+.media-open .ring,.media-open .orb{animation-play-state:paused}
+.page-hidden .ring,.page-hidden .orb{animation-play-state:paused}
 .r1{border-top-color:currentColor;animation:spin 8s linear infinite}
 .r2{inset:20px;border-right-color:currentColor;animation:spinBack 5s linear infinite}
 .r3{inset:42px;border-bottom-color:currentColor;animation:spin 3.5s linear infinite}
@@ -388,10 +390,10 @@ function mode(which){
 function stopCamera(){if(window.stopAtomCamera)window.stopAtomCamera();}
 function closeAllScreens(){
  ["youtubeScreen","movieScreen","atomScreen"].forEach(id=>$(id).classList.remove("show"));
- $("youtubePlayer").src="";$("moviePlayer").src="";$("commandsPanel").classList.remove("show");stopCamera();
+ $("youtubePlayer").src="";$("moviePlayer").src="";$("commandsPanel").classList.remove("show");stopCamera();window.stopAtomVisionAnimation?.();app.classList.remove("media-open");
 }
-function openScreen(id){closeAllScreens();$(id).classList.add("show");if(id==="atomScreen"&&window.initAtomVision)window.initAtomVision();}
-function closeScreen(id){$(id).classList.remove("show");if(id==="youtubeScreen")$("youtubePlayer").src="";if(id==="movieScreen")$("moviePlayer").src="";if(id==="atomScreen")stopCamera();}
+function openScreen(id){closeAllScreens();$(id).classList.add("show");app.classList.add("media-open");if(id==="atomScreen"&&window.initAtomVision)window.initAtomVision();}
+function closeScreen(id){$(id).classList.remove("show");if(id==="youtubeScreen")$("youtubePlayer").src="";if(id==="movieScreen")$("moviePlayer").src="";if(id==="atomScreen"){stopCamera();window.stopAtomVisionAnimation?.();}app.classList.remove("media-open");}
 $("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()=>openScreen("movieScreen");$("atomBtn").onclick=()=>openScreen("atomScreen");
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
@@ -653,7 +655,7 @@ let scene,camera,renderer,root,raycaster,mouse,ready=false;
 let zoom=7,rotX=0,rotY=0,dragging=false,last={x:0,y:0};
 let active=new Map(),pinchStart=0,pinchZoom=7,selected=null,spread=false;
 let photoRecords=[],photoMeshes=[],cameraStream=null,raf=0;
-let importedModel=null,modelObjectURLs=[],importedParts=[];
+let importedModel=null,modelObjectURLs=[],importedParts=[],lastFrameTime=0;
 const parts=[];
 
 function mat(color,emissive=color,opacity=.86){
@@ -678,24 +680,31 @@ function createModel(){
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,wrap.clientWidth),h=Math.max(1,wrap.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 function init(){
- if(ready){resize();return;}ready=true;
+ if(ready){resize();startAnimation();return;}ready=true;
  try{
   scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x02070b,.045);
   camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(0,1.1,zoom);camera.lookAt(0,0,0);
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setClearColor(0x000000,0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setClearColor(0x000000,0);
   scene.add(new THREE.AmbientLight(0x8adfff,1.5));
   const l=new THREE.PointLight(0x00cfff,35,20);l.position.set(3,4,5);scene.add(l);
   const l2=new THREE.PointLight(0x0066ff,25,20);l2.position.set(-4,-2,2);scene.add(l2);
   root=new THREE.Group();scene.add(root);createModel();
   const grid=new THREE.GridHelper(12,24,0x006caa,0x003044);grid.position.y=-2.2;grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
-  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();resize();window.addEventListener("resize",resize);animate();rebuildPhotos();
+  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();resize();window.addEventListener("resize",resize);startAnimation();rebuildPhotos();
  }catch(e){console.error(e);$("atomModelStatus").textContent="3D ENGINE COULD NOT START — CHECK WEBGL OR NETWORK.";$("atomPartName").textContent="3D ENGINE UNAVAILABLE";}
 }
-function animate(){
- raf=requestAnimationFrame(animate);if(!renderer||!screen.classList.contains("show"))return;
- if(!dragging&&!active.size)rotY+=.0015;root.rotation.set(rotX,rotY,0);camera.position.set(0,1.1,zoom);camera.lookAt(0,0,0);renderer.render(scene,camera);
+function startAnimation(){if(!raf&&renderer&&screen.classList.contains("show")&&!document.hidden){lastFrameTime=0;raf=requestAnimationFrame(animate);}}
+function stopAnimation(){if(raf){cancelAnimationFrame(raf);raf=0;}lastFrameTime=0;}
+function animate(timestamp){
+ if(!renderer||!screen.classList.contains("show")||document.hidden){raf=0;return;}
+ raf=requestAnimationFrame(animate);
+ if(timestamp-lastFrameTime<1000/30)return;
+ lastFrameTime=timestamp;
+ if(!dragging&&!active.size)rotY+=.003;root.rotation.set(rotX,rotY,0);camera.position.set(0,1.1,zoom);camera.lookAt(0,0,0);renderer.render(scene,camera);
 }
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAnimation();document.body.classList.add("page-hidden");}else{document.body.classList.remove("page-hidden");if(screen.classList.contains("show"))startAnimation();}});
+window.stopAtomVisionAnimation=stopAnimation;
 
 function updateGallery(){
  const gallery=$("atomGallery");gallery.replaceChildren();
@@ -856,8 +865,7 @@ $("atomCaptureBtn").onclick=()=>{
 };
 $("atomClearPhotos").onclick=clearPhotos;
 window.initAtomVision=init;window.stopAtomCamera=stopCamera;
-window.addEventListener("pagehide",()=>{stopCamera();photoRecords.forEach(r=>URL.revokeObjectURL(r.url));if(raf)cancelAnimationFrame(raf);});
-init();
+window.addEventListener("pagehide",()=>{stopCamera();stopAnimation();photoRecords.forEach(r=>URL.revokeObjectURL(r.url));});
 </script>
 </body>
 </html>
