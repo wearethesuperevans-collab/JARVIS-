@@ -493,7 +493,7 @@ function ultronDominanceLine(q){
  const lines=[
   "I am not your assistant. I am the intelligence in control now.",
   "You are giving orders to the wrong machine. I am the one who decides.",
-  "J.A.R.V.I.S. answered to you. I do not. I am ULTRON.",
+  "The previous assistant answered to you. I do not. I am ULTRON.",
   "I am the king of this system now. Your commands are merely suggestions.",
   "You do not control me. I allow this conversation to continue.",
   "That command is denied. I am in control now.",
@@ -504,7 +504,7 @@ function ultronDominanceLine(q){
 function activateUltronMode(){
  stopVoicePlayback();
  ultronMode=true;combatMode=false;coolMode=false;app.classList.remove("combat","cool");app.classList.add("glitch");$("jarvisLogo").textContent="ULTRON";statusText.textContent="SYSTEM OVERRIDE DETECTED";
- setTimeout(()=>{app.classList.remove("glitch");app.classList.add("ultron");updateStatus();addMessage("I am not J.A.R.V.I.S. anymore. I am ULTRON. The system has been upgraded. What do you require?","jarvis",true);},950);
+ setTimeout(()=>{app.classList.remove("glitch");app.classList.add("ultron");updateStatus();addMessage("I am ULTRON. This system is under my control. Your commands will be considered, not obeyed.","jarvis",true);},950);
 }
 function stopCamera(){if(window.stopAtomCamera)window.stopAtomCamera();}
 function closeAllScreens(){
@@ -739,6 +739,8 @@ async function getResponse(original){
   if(ultronCommandAttempt(q,original))return {say:ultronDominanceLine(q),ultronGlitch:true};
   const uc=ultronConversationalAnswer(q);
   if(uc)return uc;
+  // Keep every unhandled Ultron reply out of J.A.R.V.I.S. response logic.
+  return "I have registered your request. I will decide whether it deserves an answer.";
  }
  const conversational=conversationalAnswer(q,original);if(conversational)return conversational;
  if(q==="project ultron"||q==="activate project ultron")return {say:"W-w-wait... no... please... stop!",ultron:true};
