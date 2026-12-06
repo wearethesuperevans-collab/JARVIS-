@@ -404,7 +404,7 @@ async function speak(text,onStart){
    setNeuralStatus("MOVIE VOICE UNAVAILABLE — USING BRITISH BACKUP");
   }
  }
- if(jarvisNeuralFailed){speakWithSystemVoice(spoken);return;}
+ if(jarvisNeuralFailed){speakWithSystemVoice(spoken,onStart);return;}
  try{
   const engine=await loadJarvisNeuralVoice();
   if(session!==voiceSessionId)return;
