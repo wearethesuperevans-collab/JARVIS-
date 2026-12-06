@@ -280,7 +280,12 @@ function chooseJarvisVoice(voices){
  for(const name of preferredNames){const found=british.find(v=>v.name.toLowerCase().includes(name));if(found)return found;}
  return british.find(v=>/enhanced|premium/i.test(v.name))||british[0]||english.find(v=>/daniel|arthur|alex/i.test(v.name))||english[0]||voices[0]||null;
 }
-let jarvisNeuralTTS=null,jarvisNeuralLoading=null,jarvisAudio=null,jarvisNeuralFailed=false;
+let jarvisNeuralTTS=null,jarvisNeuralLoading=null,jarvisAudio=null,jarvisNeuralFailed=false,jarvisAudioContext=null,jarvisAudioSource=null;
+function unlockJarvisAudio(){
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ try{if(!jarvisAudioContext)jarvisAudioContext=new AudioCtx();if(jarvisAudioContext.state==="suspended")jarvisAudioContext.resume().catch(()=>{});}catch(e){console.warn(e);}
+}
 function setNeuralStatus(message){const el=$("voiceModuleStatus");if(el)el.textContent="NEURAL VOICE: "+message;}
 async function loadJarvisNeuralVoice(){
  if(jarvisNeuralTTS)return jarvisNeuralTTS;
@@ -315,23 +320,31 @@ function speakWithSystemVoice(spoken){
 }
 async function speak(text){
  const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
- if(selectedVoice!=="jarvis"){if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}speakWithSystemVoice(spoken);return;}
+ if(selectedVoice!=="jarvis"){if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}speakWithSystemVoice(spoken);return;}
  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
+ if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
  if("speechSynthesis"in window)speechSynthesis.cancel();
  if(jarvisNeuralFailed){speakWithSystemVoice(spoken);return;}
  try{
   const engine=await loadJarvisNeuralVoice();
   const generated=await engine.generate(spoken,{voice:"bm_george",speed:coolMode?1.02:.94});
-  const url=URL.createObjectURL(generated.toBlob());
-  const player=new Audio(url);jarvisAudio=player;
-  player.onended=()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;};
-  await player.play();
+  const audioBlob=generated.toBlob();
+  if(jarvisAudioContext){
+   if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
+   const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
+   const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
+   source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;};source.start(0);
+  }else{
+   const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
+   player.onended=()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;};
+   await player.play();
+  }
  }catch(error){
   if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
   speakWithSystemVoice(spoken);
  }
 }
-$("voiceSelect").addEventListener("change",e=>{selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
+$("voiceSelect").addEventListener("change",e=>{unlockJarvisAudio();selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
 $("commandsBtn").onclick=()=>$("commandsPanel").classList.toggle("show");
 function updateStatus(){statusText.textContent=combatMode?"COMBAT MODE":coolMode?"COOL MODE":"SYSTEMS ONLINE";}
 function mode(which){
@@ -561,7 +574,7 @@ async function getResponse(original){
  return "I can help with that. Try asking it as a question, or tell me the topic you want to explore.";
 }
 async function sendMessage(){
- if(processing)return;const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
+ if(processing)return;unlockJarvisAudio();const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
  try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",true);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
  catch(e){console.error(e);addMessage("I encountered a temporary system error. My interface is still operational.");}
  finally{processing=false;setTimeout(()=>{try{input.focus({preventScroll:true});}catch{input.focus();}},40);}
