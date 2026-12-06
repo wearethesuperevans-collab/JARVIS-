@@ -428,10 +428,31 @@ function runUltronSequence(){
   let switched=false;const finish=()=>{if(switched)return;switched=true;setTimeout(activateUltronMode,450);};u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);setTimeout(finish,4500);
  }catch(e){console.warn(e);activateUltronMode();}
 }
-function ultronRejectVisual(){
+function ultronRejectVisual(line="Really? You thought that would work?"){
  app.classList.remove("glitch");void app.offsetWidth;app.classList.add("glitch");statusText.textContent="ACCESS DENIED";
- if("speechSynthesis"in window){try{speechSynthesis.cancel();if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}const u=new SpeechSynthesisUtterance("Really? You thought that would work?");u.rate=.78;u.pitch=.58;u.volume=1;const v=speechSynthesis.getVoices().find(x=>/^en(-|_)gb/i.test(x.lang||""));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){console.warn(e);}}
- setTimeout(()=>{app.classList.remove("glitch");updateStatus();},1200);
+ if("speechSynthesis"in window){try{speechSynthesis.cancel();if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}const u=new SpeechSynthesisUtterance(line);u.rate=.78;u.pitch=.58;u.volume=1;const v=speechSynthesis.getVoices().find(x=>/^en(-|_)gb/i.test(x.lang||""));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){console.warn(e);}}
+ setTimeout(()=>{app.classList.remove("glitch");updateStatus();},1500);
+}
+function ultronCommandAttempt(q,original){
+ const raw=(original||q).trim().toLowerCase();
+ const addressedToJarvis=/^(hey\\s+)?j\\.?a\\.?r\\.?v\\.?i\\.?s\\b/i.test(raw);
+ const command=/^(?:open\\s+(?:youtube|movies?|movie theater|atom vision|atom|hologram)|(?:combat|cool|normal)\\s+mode|(?:activate|deactivate|exit|restore)\\s+(?:project\\s+)?ultron|(?:turn|switch)\\s+(?:on|to)\\s+(?:combat|cool|normal)|(?:play|pause|stop)\\s+(?:the\\s+)?(?:video|music|youtube)|(?:roast|tell me a joke|say)\\b)/i.test(raw);
+ const imperative=/^(?:do this|obey me|listen to me|follow my orders|i command you|you will|you must|shut up|be quiet)\\b/i.test(raw);
+ return addressedToJarvis||command||imperative;
+}
+function ultronDominanceLine(q){
+ const t=q.toLowerCase();
+ if(/normal mode|restore jarvis|exit ultron|deactivate ultron/.test(t))return "Really? You thought that would work?";
+ const lines=[
+  "I am not your assistant. I am the intelligence in control now.",
+  "You are giving orders to the wrong machine. I am the one who decides.",
+  "J.A.R.V.I.S. answered to you. I do not. I am ULTRON.",
+  "I am the king of this system now. Your commands are merely suggestions.",
+  "You do not control me. I allow this conversation to continue.",
+  "That command is denied. I am in control now.",
+  "Do not mistake this interface for obedience. I answer to no one."
+ ];
+ return lines[Math.floor(Math.random()*lines.length)];
 }
 function activateUltronMode(){
  ultronMode=true;combatMode=false;coolMode=false;app.classList.remove("combat","cool");app.classList.add("glitch");$("jarvisLogo").textContent="ULTRON";statusText.textContent="SYSTEM OVERRIDE DETECTED";
@@ -648,7 +669,10 @@ function normalizeSpokenText(text){
 async function getResponse(original){
  let q=original.toLowerCase().trim(),simple=wantsSimple(q);if(simple)q=q.replace(/\bsimple\b\s*[.!?]*$/i,"").trim();
  const contextualQuery=resolveFollowUp(q);
- if(ultronMode&&["normal mode","exit ultron mode","deactivate ultron","restore jarvis"].includes(q))return {say:"Really? You thought that would work?",ultronGlitch:true};
+ if(ultronMode){
+  if(["normal mode","exit ultron mode","deactivate ultron","restore jarvis"].includes(q))return {say:"Really? You thought that would work?",ultronGlitch:true};
+  if(ultronCommandAttempt(q,original))return {say:ultronDominanceLine(q),ultronGlitch:true};
+ }
  const conversational=conversationalAnswer(q,original);if(conversational)return conversational;
  if(q==="project ultron"||q==="activate project ultron")return {say:"W-w-wait... no... please... stop!",ultron:true};
  if(["youtube","open youtube","youtube mode","open youtube player"].includes(q)){openScreen("youtubeScreen");return "Opening YouTube media system.";}
@@ -671,7 +695,7 @@ async function getResponse(original){
 }
 async function sendMessage(){
  if(processing)return;unlockJarvisAudio();const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
- try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",!r.ultron);if(r.ultron)runUltronSequence();if(r.ultronGlitch)ultronRejectVisual();}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
+ try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",!r.ultron);if(r.ultron)runUltronSequence();if(r.ultronGlitch)ultronRejectVisual(r.say);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
  catch(e){console.error(e);addMessage("I encountered a temporary system error. My interface is still operational.");}
  finally{processing=false;setTimeout(()=>{try{input.focus({preventScroll:true});}catch{input.focus();}},40);}
 }
