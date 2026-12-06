@@ -286,10 +286,10 @@ $("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
 function getYouTubeID(value){
- value=value.trim();if(/^[\\w-]{11}$/.test(value))return value;
+ value=value.trim();if(/^[\w-]{11}$/.test(value))return value;
  try{const u=new URL(value);let id=u.hostname==="youtu.be"?u.pathname.split("/").filter(Boolean)[0]||"":u.searchParams.get("v")||"";
   if(!id){const p=u.pathname.split("/").filter(Boolean),i=p.findIndex(x=>["embed","shorts","live"].includes(x));if(i>=0)id=p[i+1]||"";}
-  return /^[\\w-]{11}$/.test(id)?id:null;
+  return /^[\w-]{11}$/.test(id)?id:null;
  }catch{return null;}
 }
 function setYouTubeStatus(message){$("youtubeStatus").textContent=message;}
@@ -299,7 +299,7 @@ function showYouTubePage(url,message){
  setYouTubeStatus(message);
 }
 function playYouTubeVideo(id,title){
- if(!/^[\\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
+ if(!/^[\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
  showYouTubePage("https://www.youtube.com/embed/"+encodeURIComponent(id)+"?playsinline=1&rel=0","OPENING VIDEO: "+(title||"SELECTED VIDEO"));
 }
 function searchYouTube(){
