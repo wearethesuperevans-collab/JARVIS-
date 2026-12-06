@@ -1,0 +1,2 @@
+WebSfM source: https://github.com/fdahle/websfm
+Pinned source commit: cd934c050609ef2403cb260da00050306a224b49
