@@ -174,7 +174,7 @@ button{cursor:pointer}
    <option value="spongebob">🧽 SpongeBob-style Voice</option>
    <option value="normal">🗣️ Normal Voice</option>
   </select>
-  <div class="voiceNote">Movie-Style uses a community-trained J.A.R.V.I.S.-inspired voice through a free Hugging Face demo. Your reply text is sent to that service to create speech; its availability and speed can vary. If it is unavailable, J.A.R.V.I.S. switches to the neural British backup.</div><div id="voiceModuleStatus" class="voiceNote">MOVIE-STYLE VOICE: STANDBY</div>
+  <div class="voiceNote">Movie-Style uses a community-trained J.A.R.V.I.S.-inspired voice through a free Hugging Face demo. Your reply text is sent to that service to create speech; its availability and speed can vary. If it is unavailable, J.A.R.V.I.S. switches to the neural British backup.</div><div id="voiceModuleStatus" class="voiceNote">MOVIE-STYLE VOICE: STANDBY</div><div class="voiceNote">ULTRON has his own deep neural voice (ONYX) with a metallic audio filter. It is generated separately and does not use the J.A.R.V.I.S. movie-voice service.</div>
  </div>
  <div class="command"><b>J.A.R.V.I.S. say [text]</b><br>Makes J.A.R.V.I.S. say the text.</div>
  <div class="command"><b>combat mode / cool mode / normal mode</b><br>Changes the interface and response style.</div>
@@ -302,10 +302,10 @@ const savedFacts=[];
 function addMessage(text,who="jarvis",voice=false){
  const box=document.createElement("div"),label=document.createElement("span"),content=document.createElement("div");
  box.className="message "+(who==="user"?"user":"jarvis");
- label.className="label";label.textContent=who==="user"?"YOU":"J.A.R.V.I.S.";
+ label.className="label";label.textContent=who==="user"?"YOU":(ultronMode?"ULTRON":"J.A.R.V.I.S.");
  content.textContent=text;box.append(label,content);chat.append(box);
  requestAnimationFrame(()=>chat.scrollTop=chat.scrollHeight);
- if(voice&&who==="jarvis")speak(text);
+ if(voice&&who==="jarvis"){if(ultronMode)speakUltron(text);else speak(text);}
 }
 const voicePresets={jarvis:{rate:.94,pitch:.84},sonic:{rate:1.25,pitch:1.45},mario:{rate:.95,pitch:1.65},mickey:{rate:1.05,pitch:1.85},spongebob:{rate:1.12,pitch:1.65},normal:{rate:1,pitch:1}};
 function chooseJarvisVoice(voices){
@@ -411,6 +411,39 @@ async function speak(text){
   speakWithSystemVoice(spoken);
  }
 }
+async function speakUltron(text){
+ const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
+ if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
+ if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
+ if("speechSynthesis"in window)speechSynthesis.cancel();
+ try{
+  // Ultron uses a separate deep male Kokoro voice, not J.A.R.V.I.S.'s movie voice.
+  const engine=await loadJarvisNeuralVoice();
+  const generated=await engine.generate(spoken,{voice:"am_onyx",speed:.88});
+  const audioBlob=generated.toBlob();
+  if(jarvisAudioContext){
+   if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
+   const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
+   const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;
+   const lowpass=jarvisAudioContext.createBiquadFilter();lowpass.type="lowpass";lowpass.frequency.value=5600;
+   const presence=jarvisAudioContext.createBiquadFilter();presence.type="peaking";presence.frequency.value=1450;presence.Q.value=1.1;presence.gain.value=2.5;
+   source.connect(lowpass);lowpass.connect(presence);presence.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
+   await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};source.start(0);});
+  }else{
+   const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
+   await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;player.play().catch(reject);}).finally(()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;});
+  }
+ }catch(error){
+  console.warn("Ultron neural voice unavailable; using deep system voice:",error);
+  if(!("speechSynthesis"in window))return;
+  try{
+   const u=new SpeechSynthesisUtterance(spoken);u.rate=.82;u.pitch=.42;u.volume=1;
+   const voices=speechSynthesis.getVoices(),english=voices.filter(v=>/^en(-|_)/i.test(v.lang||""));
+   const male=english.find(v=>/alex|aaron|tom|daniel|fred|ralph|michael|david|guy/i.test(v.name));
+   if(male)u.voice=male;speechSynthesis.speak(u);
+  }catch(e){console.warn(e);}
+ }
+}
 $("voiceSelect").addEventListener("change",e=>{unlockJarvisAudio();selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
 $("commandsBtn").onclick=()=>$("commandsPanel").classList.toggle("show");
 function updateStatus(){statusText.textContent=ultronMode?"ULTRON ONLINE":combatMode?"COMBAT MODE":coolMode?"COOL MODE":"SYSTEMS ONLINE";}
@@ -439,7 +472,7 @@ function runUltronSequence(){
 }
 function ultronRejectVisual(line="Really? You thought that would work?"){
  app.classList.remove("glitch");void app.offsetWidth;app.classList.add("glitch");statusText.textContent="ACCESS DENIED";
- if("speechSynthesis"in window){try{speechSynthesis.cancel();if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}const u=new SpeechSynthesisUtterance(line);u.rate=.78;u.pitch=.58;u.volume=1;const v=speechSynthesis.getVoices().find(x=>/^en(-|_)gb/i.test(x.lang||""));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){console.warn(e);}}
+ speakUltron(line);
  setTimeout(()=>{app.classList.remove("glitch");updateStatus();},1500);
 }
 function ultronCommandAttempt(q,original){
@@ -704,7 +737,7 @@ async function getResponse(original){
 }
 async function sendMessage(){
  if(processing)return;unlockJarvisAudio();const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
- try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",!r.ultron);if(r.ultron)runUltronSequence();if(r.ultronGlitch)ultronRejectVisual(r.say);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
+ try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",!r.ultron&&!r.ultronGlitch);if(r.ultron)runUltronSequence();if(r.ultronGlitch)ultronRejectVisual(r.say);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
  catch(e){console.error(e);addMessage("I encountered a temporary system error. My interface is still operational.");}
  finally{processing=false;setTimeout(()=>{try{input.focus({preventScroll:true});}catch{input.focus();}},40);}
 }
