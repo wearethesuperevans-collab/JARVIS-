@@ -323,23 +323,36 @@ async function searchYouTube(){
  const q=$("youtubeInput").value.trim();if(!q){setYouTubeStatus("ENTER A VIDEO NAME OR LINK.");return;}
  const id=getYouTubeID(q);
  if(id){$("youtubeResults").textContent="";playYouTubeVideo(id,"LINKED VIDEO");return;}
- $("youtubeResults").innerHTML='<div class="ytEmpty">SEARCHING VIDEO LIBRARIES…</div>';
+ const root=$("youtubeResults");
+ root.innerHTML='<div class="ytEmpty">SEARCHING… CHECKING VIDEO SOURCES</div>';
  setYouTubeStatus("SEARCHING FOR: "+q);
- const hosts=["https://inv.nadeko.net","https://yewtu.be","https://invidious.nerdvpn.de","https://inv.tux.pizza"];
- let lastError=null;
- for(const host of hosts){
+ const hosts=[
+  "https://inv.nadeko.net",
+  "https://invidious.nerdvpn.de",
+  "https://yt.chocolatemoo53.com",
+  "https://invidious.tiekoetter.com"
+ ];
+ const requests=hosts.map(async host=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
   try{
-   const response=await fetch(host+"/api/v1/search?q="+encodeURIComponent(q)+"&type=video",{headers:{Accept:"application/json"}});
-   if(!response.ok)throw new Error("Search service unavailable");
+   const response=await fetch(host+"/api/v1/search?q="+encodeURIComponent(q)+"&type=video&sort_by=relevance",{headers:{Accept:"application/json"},signal:controller.signal,mode:"cors",cache:"no-store"});
+   if(!response.ok)throw new Error("HTTP "+response.status);
    const data=await response.json();
-   if(!Array.isArray(data))throw new Error("Unexpected search response");
-   renderYouTubeResults(data);
-   setYouTubeStatus(data.length?"FOUND "+data.length+" VIDEOS · SELECT ONE TO PLAY HERE.":"NO MATCHING VIDEOS FOUND.");
-   return;
-  }catch(err){lastError=err;}
+   if(!Array.isArray(data))throw new Error("Invalid search response");
+   const videos=data.filter(item=>(item.type==="video"||!item.type)&&/^[\\w-]{11}$/.test(item.videoId||item.video_id||""));
+   if(!videos.length)throw new Error("No video results");
+   return videos;
+  }finally{clearTimeout(timer);}
+ });
+ try{
+  const data=await Promise.any(requests);
+  renderYouTubeResults(data);
+  setYouTubeStatus("FOUND "+data.length+" VIDEOS · TAP ONE TO PLAY HERE.");
+ }catch(err){
+  root.innerHTML='<div class="ytEmpty">J.A.R.V.I.S. COULD NOT REACH THE VIDEO SEARCH SOURCES. Public search services may be busy or blocked by the network. Try again, or paste a YouTube video link above.</div>';
+  setYouTubeStatus("SEARCH TIMED OUT OR SOURCES UNAVAILABLE.");
  }
- $("youtubeResults").innerHTML='<div class="ytEmpty">IN-APP SEARCH IS TEMPORARILY UNAVAILABLE. You can still paste a YouTube video link above to play it here.</div>';
- setYouTubeStatus("SEARCH SERVICE UNAVAILABLE. TRY AGAIN OR PASTE A VIDEO LINK.");
 }
 $("youtubeSearchBtn").onclick=searchYouTube;$("youtubeInput").onkeydown=e=>{if(e.key==="Enter")searchYouTube();};
 
