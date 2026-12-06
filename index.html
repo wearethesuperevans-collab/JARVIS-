@@ -133,14 +133,15 @@ button{cursor:pointer}
  <div class="voiceChanger">
   <label for="voiceSelect">🎙️ VOICE CHANGER</label>
   <select id="voiceSelect">
-   <option value="jarvis">🤖 J.A.R.V.I.S. Neural British</option>
+   <option value="jarvis-movie">🤖 J.A.R.V.I.S. Movie-Style Voice</option>
+   <option value="jarvis">🇬🇧 Neural British Backup (George)</option>
    <option value="sonic">💨 Sonic-style Voice</option>
    <option value="mario">🍄 Mario-style Voice</option>
    <option value="mickey">🐭 Mickey-style Voice</option>
    <option value="spongebob">🧽 SpongeBob-style Voice</option>
    <option value="normal">🗣️ Normal Voice</option>
   </select>
-  <div class="voiceNote">J.A.R.V.I.S. uses a free neural British male voice. First use downloads the speech model (about 92 MB); later use may be cached. If your iPad cannot run it, the built-in British voice is used instead.</div><div id="voiceModuleStatus" class="voiceNote">NEURAL VOICE: STANDBY</div>
+  <div class="voiceNote">Movie-Style uses a community-trained J.A.R.V.I.S.-inspired voice through a free Hugging Face demo. Your reply text is sent to that service to create speech; its availability and speed can vary. If it is unavailable, J.A.R.V.I.S. switches to the neural British backup.</div><div id="voiceModuleStatus" class="voiceNote">MOVIE-STYLE VOICE: STANDBY</div>
  </div>
  <div class="command"><b>J.A.R.V.I.S. say [text]</b><br>Makes J.A.R.V.I.S. say the text.</div>
  <div class="command"><b>combat mode / cool mode / normal mode</b><br>Changes the interface and response style.</div>
@@ -259,7 +260,7 @@ button{cursor:pointer}
 "use strict";
 const $=id=>document.getElementById(id);
 const app=$("app"),input=$("input"),chat=$("chat"),statusText=$("statusText");
-let processing=false,combatMode=false,coolMode=false,selectedVoice="jarvis";
+let processing=false,combatMode=false,coolMode=false,selectedVoice="jarvis-movie";
 let memory={name:"",lastQuestion:"",previousQuestion:"",lastAnswer:""};
 const conversationHistory=[];
 const savedFacts=[];
@@ -319,11 +320,43 @@ function speakWithSystemVoice(spoken){
  }catch(e){console.warn(e);}
 }
 async function speak(text){
- const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
- if(selectedVoice!=="jarvis"){if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}speakWithSystemVoice(spoken);return;}
+ const spoken=String(text).replace(/\bJ\.A\.R\.V\.I\.S\.\b/g,"Jarvis").replace(/\bAI\b/g,"A I").replace(/\s+([,.;!?])/g,"$1");
  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
  if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
  if("speechSynthesis"in window)speechSynthesis.cancel();
+ if(selectedVoice!=="jarvis"&&selectedVoice!=="jarvis-movie"){speakWithSystemVoice(spoken);return;}
+ if(selectedVoice==="jarvis-movie"){
+  try{
+   setNeuralStatus("CONNECTING TO MOVIE-STYLE VOICE…");
+   const chunks=[];let remaining=spoken.trim();
+   while(remaining.length>500){
+    let cut=Math.max(remaining.lastIndexOf(". ",500),remaining.lastIndexOf("! ",500),remaining.lastIndexOf("? ",500),remaining.lastIndexOf(", ",500),remaining.lastIndexOf(" ",500));
+    if(cut<180)cut=500;
+    chunks.push(remaining.slice(0,cut).trim());remaining=remaining.slice(cut).trim();
+   }
+   if(remaining)chunks.push(remaining);
+   for(const chunk of chunks){
+    const response=await fetch("https://ekc4-jarvis-tts.hf.space/speak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:chunk})});
+    if(!response.ok)throw new Error("Movie-style voice service returned "+response.status);
+    const audioBlob=await response.blob();
+    if(!audioBlob.type.includes("audio"))throw new Error("Voice service did not return audio");
+    if(jarvisAudioContext){
+     if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
+     const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
+     const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
+     await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};source.start(0);});
+    }else{
+     const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
+     await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=reject;player.play().catch(reject);}).finally(()=>{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;});
+    }
+   }
+   setNeuralStatus("READY — COMMUNITY J.A.R.V.I.S. VOICE");
+   return;
+  }catch(error){
+   console.warn("Movie-style voice unavailable; using neural British backup:",error);
+   setNeuralStatus("MOVIE VOICE UNAVAILABLE — USING BRITISH BACKUP");
+  }
+ }
  if(jarvisNeuralFailed){speakWithSystemVoice(spoken);return;}
  try{
   const engine=await loadJarvisNeuralVoice();
