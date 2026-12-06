@@ -321,6 +321,15 @@ function unlockJarvisAudio(){
  if(!AudioCtx)return;
  try{if(!jarvisAudioContext)jarvisAudioContext=new AudioCtx();if(jarvisAudioContext.state==="suspended")jarvisAudioContext.resume().catch(()=>{});}catch(e){console.warn(e);}
 }
+function connectJarvisVoiceAudio(source){
+ // Gentle voice cleanup: remove low rumble, soften harsh upper mids, and control peaks.
+ const ctx=jarvisAudioContext;
+ const highpass=ctx.createBiquadFilter();highpass.type="highpass";highpass.frequency.value=75;highpass.Q.value=.7;
+ const soften=ctx.createBiquadFilter();soften.type="peaking";soften.frequency.value=3600;soften.Q.value=1.1;soften.gain.value=-1.8;
+ const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-20;compressor.knee.value=18;compressor.ratio.value=2.2;compressor.attack.value=.006;compressor.release.value=.18;
+ const gain=ctx.createGain();gain.gain.value=1.04;
+ source.connect(highpass);highpass.connect(soften);soften.connect(compressor);compressor.connect(gain);gain.connect(ctx.destination);
+}
 function setNeuralStatus(message){const el=$("voiceModuleStatus");if(el)el.textContent="NEURAL VOICE: "+message;}
 async function loadJarvisNeuralVoice(){
  if(jarvisNeuralTTS)return jarvisNeuralTTS;
@@ -389,7 +398,7 @@ async function speak(text,onStart){
     if(jarvisAudioContext){
      if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
      const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
-     const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
+     const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;connectJarvisVoiceAudio(source);jarvisAudioSource=source;
      await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};if(onStart){onStart();onStart=null;}source.start(0);});
     }else{
      const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
@@ -413,7 +422,7 @@ async function speak(text,onStart){
   if(jarvisAudioContext){
    if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
    const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
-   const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;source.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
+   const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;connectJarvisVoiceAudio(source);jarvisAudioSource=source;
    source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;};if(onStart){onStart();onStart=null;}source.start(0);
   }else{
    const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
