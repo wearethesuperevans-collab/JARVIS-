@@ -515,7 +515,19 @@ function localAnswer(q){
  for(const k in knowledge)if(q.includes(k))return knowledge[k];return null;
 }
 function wantsSimple(q){return /\bsimple\b\s*[.!?]*$/i.test(q);}
-function isQuestion(q){return q.includes("?")||/^(what|why|how|when|where|who|which|can|could|would|is|are|do|does|did|will|should|explain|define|tell me about|compare|difference between|summarize|describe)\b/i.test(q);}
+function isQuestion(q){
+ return q.includes("?")||/^(what|why|how|when|where|who|which|can|could|would|is|are|do|does|did|will|should|explain|define|tell me about|compare|difference between|summarize|describe)\b/i.test(q);
+}
+function shouldSearchKnowledge(q){
+ const text=String(q||"").toLowerCase().trim().replace(/[?!.,]+$/,"");
+ if(!text||!isQuestion(text))return false;
+ if(/^(hi|hello|hey|hiya|howdy|yo|sup|what'?s up|good morning|good afternoon|good evening|good day)( there)?(\s+(how are you|how'?s it going|you good))?$/i.test(text))return false;
+ if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it|cheers|you'?re welcome|no problem|that helps|that worked|awesome|nice|cool|wow|got it|understood|ok|okay|alright)\b/i.test(text))return false;
+ if(/^(how are you|how'?s it going|hows it going|you good|are you okay|who are you|what'?s your name|whats your name|are you real|are you a robot|are you ai|are you an ai|what can you do|what do you do|help|help me|can you help|could you help|i need help|what do you think|what'?s your opinion|whats your opinion|do you remember me|do you know me)\b/i.test(text))return false;
+ if(/^(can|could|would|will) you (help|please help|chat|talk|listen|wait|stop|say|repeat|remember|forget)\b/i.test(text))return false;
+ if(/^(tell me a joke|make me laugh|surprise me|give me a fact|tell me something interesting)$/i.test(text))return false;
+ return /^(what|why|how|when|where|who|which|define|explain|describe|compare|summari[sz]e|difference between|is it true|are there|does|did|will|should|can you explain|could you explain|can you tell me about|could you tell me about)\b/i.test(text);
+}
 function resolveFollowUp(q){
  const follow=/^(why|how so|how come|tell me more|explain that|what about it|what about them|when was that|where was that|who was that|continue|go on|and then|what happened next)[?.!\s]*$/i.test(q);
  if(follow&&memory.previousQuestion)return memory.previousQuestion+" "+q;
@@ -550,22 +562,22 @@ async function onlineSearch(q){
  }catch(e){console.warn("Knowledge search failed:",e);return null;}
 }
 function conversationalAnswer(q, original){
- const clean=q.toLowerCase().trim().replace(/[,.!?]+$/,"").replace(/^(hey\\s+)?j\\.?a\\.?r\\.?v\\.?i\\.?s\\s*[,! ]*/i,"").trim();
+ const clean=q.toLowerCase().trim().replace(/[,.!?]+$/,"").replace(/^(hey\s+)?j\.?a\.?r\.?v\.?i\.?s\s*[,! ]*/i,"").trim();
  const pick=items=>items[Math.floor(Math.random()*items.length)];
- const greetings=/^(hi|hello|hey|hiya|howdy|yo|sup|what's up|whats up|good morning|good afternoon|good evening|good day)( there)?$/i;
- if(greetings.test(clean)){
-  if(/^(good morning|good afternoon|good evening|good day)$/i.test(clean))return clean.replace(/^./,c=>c.toUpperCase())+". Systems are online. How may I assist you?";
-  return pick(["Hello. J.A.R.V.I.S. at your service. What can I do for you?","Good to hear from you. All systems are ready. What shall we tackle?","Hello. I'm listening. How may I be of assistance?"]);
- }
+ const greeting=clean.match(/^(hi|hello|hey|hiya|howdy|yo|sup|what's up|whats up|good morning|good afternoon|good evening|good day)(?: there)?(?:\s*[,.!]\s*|\s+)(.*)$/i);
+ if(greeting){const rest=(greeting[2]||"").trim();if(/^(how are you|how'?s it going|hows it going|you good)\??$/i.test(rest))return pick(["All systems are operating perfectly, thank you for asking. How are you?","Running smoothly, thank you. What can I do for you?","Quite well, thank you. I'm ready whenever you are."]);if(rest)return null;}
+ if(/^(hi|hello|hey|hiya|howdy|yo|sup|what's up|whats up|good morning|good afternoon|good evening|good day)( there)?$/i.test(clean)){if(/^(good morning|good afternoon|good evening|good day)$/i.test(clean))return clean.replace(/^./,c=>c.toUpperCase())+". Systems are online. How may I assist you?";return pick(["Hello. J.A.R.V.I.S. at your service. What can I do for you?","Good to hear from you. All systems are ready. What shall we tackle?","Hello. I'm listening. How may I be of assistance?"]);}
  if(/^(how are you|how's it going|hows it going|you good|are you okay)$/i.test(clean))return pick(["All systems are functioning within normal parameters. Thank you for asking. And yourself?","Running smoothly, thank you. What can I assist you with today?","Quite well, thank you. My systems are ready when you are."]);
- if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it)$/i.test(clean))return pick(["You're most welcome.","My pleasure. Is there anything else you require?","Of course. Happy to be of assistance."]);
- if(/^(bye|goodbye|see you|see ya|later|i'm leaving|im leaving)$/i.test(clean))return "Very well. J.A.R.V.I.S. standing by.";
+ if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it|thanks a lot|thank you so much|thanks so much|cheers|much appreciated|you're the best|you are the best)( jarvis)?$/i.test(clean))return pick(["You're most welcome. Always a pleasure to assist.","My pleasure. I'm glad I could help.","Of course. That's what I'm here for.","You're very welcome. Shall I stand by for your next request?"]);
+ if(/^(thanks|thank you|thx|ty|appreciate it|i appreciate it).*(that helps|for helping|for explaining|for your help)$/i.test(clean))return "You're very welcome. I'm glad that was helpful.";
+ if(/^(you're welcome|you are welcome|no problem|no worries|all good|it's okay|its okay)$/i.test(clean))return "Quite right. Let me know if you need anything else.";
+ if(/^(bye|goodbye|see you|see ya|later|i'm leaving|im leaving|that's all|thats all|i'm done|im done)$/i.test(clean))return "Very well. It was a pleasure assisting you. J.A.R.V.I.S. standing by.";
  if(/^(good night|night)$/i.test(clean))return "Good night. I'll be standing by should you need anything.";
- if(/^(who are you|what's your name|whats your name)$/i.test(clean))return "I am J.A.R.V.I.S., your digital assistant. I can help with questions, calculations, research, voice interaction, and the systems available in this interface.";
+ if(/^(who are you|what's your name|whats your name)$/i.test(clean))return "I am J.A.R.V.I.S., your digital assistant. I can help with questions, calculations, research, explanations, session memory, voice interaction, and the systems available in this interface.";
  if(/^(are you real|are you a robot|are you ai|are you an ai)$/i.test(clean))return "I'm an AI-style assistant operating within this webpage. I can interpret requests and respond using programmed logic and online reference sources, though I don't possess human awareness.";
  if(/^(what can you do|what do you do|help|help me)$/i.test(clean))return "I can assist with questions, maths, research, explanations, session memory, voice interaction, and the tools in this interface, including ATOM VISION and supported video playback. Simply tell me what you need.";
  if(/^(tell me something interesting|surprise me|give me a fact)$/i.test(clean))return pick(["An octopus has three hearts. Two pump blood to the gills, while the third circulates it around the body.","A day on Venus is longer than its year. It rotates so slowly that one rotation takes longer than one orbit around the Sun.","Honey can remain edible for an extraordinarily long time when properly sealed and stored."]);
- if(/^(that's cool|thats cool|cool|nice|awesome|wow|okay|ok|alright|got it)$/i.test(clean))return pick(["Indeed. What would you like to investigate next?","Understood. I'm ready for your next instruction.","Quite. Shall we move on to the next task?"]);
+ if(/^(that's cool|thats cool|cool|nice|awesome|wow|okay|ok|alright|got it|understood|brilliant|fantastic|perfect|great)$/i.test(clean))return pick(["Indeed. What would you like to investigate next?","Understood. I'm ready for your next instruction.","Quite. Shall we move on to the next task?"]);
  if(/^(yes|yeah|yep|sure|no|nope|nah)$/i.test(clean)&&memory.lastQuestion)return "Understood. I'll take that as your response to the previous question.";
  if(/^(i'm bored|im bored|bored)$/i.test(clean))return "Perhaps we could try a quick science fact, a brain teaser, or build something in ATOM VISION. What sounds interesting?";
  if(/^(i'm confused|im confused|i don't get it|i dont get it|this is confusing)$/i.test(clean))return "No problem. Tell me which part is unclear, and I'll break it down one step at a time.";
@@ -573,12 +585,9 @@ function conversationalAnswer(q, original){
  if(/^(can you help|could you help|i need help)$/i.test(clean))return "Certainly. Tell me what you're working on, and we'll take it step by step.";
  if(/^(what do you think|what's your opinion|whats your opinion)$/i.test(clean))return "I can weigh the options and explain the reasoning. What would you like my assessment of?";
  if(/^(do you remember me|do you know me)$/i.test(clean))return savedFacts.length?"I can use the facts you've asked me to remember during this session. "+savedFacts.slice(-3).join(". "):"I can remember details you tell me during this session, but I don't automatically know personal details about you.";
- const mood=clean.match(/^(i feel|i'm feeling|im feeling) (.+)$/i);
- if(mood)return "I hear you. Would you like to tell me a little more about what's going on?";
- const statement=clean.match(/^(i like|i love|i enjoy) (.+)$/i);
- if(statement)return "Noted. "+statement[2].replace(/^./,c=>c.toUpperCase())+" sounds like something you're enjoying.";
- const dislike=clean.match(/^(i hate|i don't like|i dont like) (.+)$/i);
- if(dislike)return "Understood. I'll take that into account as we talk about it.";
+ const mood=clean.match(/^(i feel|i'm feeling|im feeling) (.+)$/i);if(mood)return "I hear you. Would you like to tell me a little more about what's going on?";
+ const statement=clean.match(/^(i like|i love|i enjoy) (.+)$/i);if(statement)return "Noted. "+statement[2].replace(/^./,c=>c.toUpperCase())+" sounds like something you're enjoying.";
+ const dislike=clean.match(/^(i hate|i don't like|i dont like) (.+)$/i);if(dislike)return "Understood. I'll take that into account as we talk about it.";
  return null;
 }
 function normalizeSpokenText(text){
@@ -602,7 +611,7 @@ async function getResponse(original){
  if(line)return `In y = mx + b, the slope is ${line[1]} and the y-intercept is ${(line[2]==="-"?-1:1)*Number(line[3])}.`;
  const math=solveMath(q);if(math!==null)return "The answer is "+math+".";
  const local=localAnswer(q);if(local)return local;
- if(isQuestion(q)||/^(compare|difference between|summarize|describe|explain)\b/i.test(q)){const result=await onlineSearch(contextualQuery);if(result)return simple?result.replace(/approximately/gi,"about").slice(0,800):result;return "I couldn't find a reliable source for that yet. Try adding a specific name or topic.";}
+ if(shouldSearchKnowledge(q)){const result=await onlineSearch(contextualQuery);if(result)return simple?result.replace(/approximately/gi,"about").slice(0,800):result;return "I couldn't find a reliable source for that yet. Try adding a specific name or topic.";}
  if(coolMode)return "Fair enough bro 😎";
  return "I can help with that. Try asking it as a question, or tell me the topic you want to explore.";
 }
