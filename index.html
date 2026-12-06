@@ -155,7 +155,7 @@ button{cursor:pointer}
 
 <section id="youtubeScreen" class="mediaScreen">
  <div class="mediaTitle">YOUTUBE</div><div class="mediaSubtitle">YOUTUBE INSIDE J.A.R.V.I.S.</div>
- <div class="searchRow"><input id="youtubeInput" placeholder="Search featured videos or YouTube..."><button id="youtubeSearchBtn" class="mediaButton">SEARCH</button></div>
+ <div class="searchRow"><input id="youtubeInput" placeholder="Search featured videos or paste a YouTube link..."><button id="youtubeSearchBtn" class="mediaButton">SEARCH</button></div>
  <div class="playerBox"><iframe id="youtubePlayer" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
  <div class="mediaStatus" id="youtubeStatus">FEATURED VIDEOS · TAP A THUMBNAIL TO WATCH.</div>
  <div id="youtubeResults" class="youtubeResults" aria-live="polite"></div>
@@ -169,7 +169,7 @@ button{cursor:pointer}
    <span>Tears of Steel in 4K<small>Blender · Sci-fi short film</small></span>
   </button>
  </div>
- <div class="mediaNote">Featured videos load quickly from saved video IDs. Search sends your query directly to YouTube. If YouTube blocks its search page inside this panel, use OPEN YOUTUBE.</div>
+ <div class="mediaNote">Featured videos load quickly from saved video IDs. This panel can play videos and show saved video cards. Live YouTube-wide search results cannot be fetched directly by a static GitHub Pages site without an official search API or a reliable search service.</div>
  <div class="backRow"><button id="youtubeExternal" class="mediaButton">OPEN YOUTUBE</button><button id="youtubeBack" class="mediaButton">← BACK TO J.A.R.V.I.S.</button></div>
 </section>
 
@@ -301,17 +301,27 @@ function closeScreen(id){$(id).classList.remove("show");if(id==="youtubeScreen")
 $("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()=>openScreen("movieScreen");$("atomBtn").onclick=()=>openScreen("atomScreen");
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
+function isValidYouTubeID(id){return /^[A-Za-z0-9_-]{11}$/.test(String(id||"").trim());}
 function getYouTubeID(value){
- value=value.trim();if(/^[\\w-]{11}$/.test(value))return value;
- try{const u=new URL(value);let id=u.hostname==="youtu.be"?u.pathname.split("/").filter(Boolean)[0]||"":u.searchParams.get("v")||"";
-  if(!id){const p=u.pathname.split("/").filter(Boolean),i=p.findIndex(x=>["embed","shorts","live"].includes(x));if(i>=0)id=p[i+1]||"";}
-  return /^[\\w-]{11}$/.test(id)?id:null;
+ value=String(value||"").trim();
+ if(isValidYouTubeID(value))return value;
+ try{
+  const u=new URL(value);
+  const host=u.hostname.toLowerCase().replace(/^www\\./,"");
+  let id="";
+  if(host==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0]||"";
+  else if(host==="youtube.com"||host==="m.youtube.com"||host==="music.youtube.com"){
+   id=u.searchParams.get("v")||"";
+   if(!id){const p=u.pathname.split("/").filter(Boolean),i=p.findIndex(x=>["embed","shorts","live","v"].includes(x));if(i>=0)id=p[i+1]||"";}
+  }
+  return isValidYouTubeID(id)?id:null;
  }catch{return null;}
 }
 function setYouTubeStatus(message){$("youtubeStatus").textContent=message;}
 function playYouTubeVideo(id,title){
- if(!/^[\\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
- $("youtubePlayer").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?playsinline=1&rel=0";
+ id=String(id||"").trim();
+ if(!isValidYouTubeID(id)){setYouTubeStatus("VIDEO LINK OR ID NOT RECOGNIZED. PASTE A FULL YOUTUBE LINK OR AN 11-CHARACTER VIDEO ID.");return;}
+ $("youtubePlayer").src="https://www.youtube-nocookie.com/embed/"+id+"?playsinline=1&rel=0";
  $("youtubeFeatured").style.display="grid";
  $("youtubeResults").textContent="";
  setYouTubeStatus("NOW PLAYING: "+(title||"SELECTED VIDEO"));
