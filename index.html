@@ -13,7 +13,7 @@ body{position:fixed;inset:0}
 button,input,select{font:inherit}
 button{cursor:pointer}
 #app{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,rgba(0,180,255,.12),transparent 45%),linear-gradient(rgba(0,234,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,234,255,.035) 1px,transparent 1px),#000;background-size:auto,28px 28px,28px 28px,auto}
-#app.combat{color:#ff3030}#app.cool{color:#ff8a00}
+#app.combat{color:#ff3030}#app.cool{color:#ff8a00}#app.ultron{color:#ff2525;background:radial-gradient(circle at 50% 40%,rgba(255,0,0,.17),transparent 48%),linear-gradient(rgba(255,20,20,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,20,20,.055) 1px,transparent 1px),#050000;background-size:auto,24px 24px,24px 24px,auto}#app.ultron .header{background:rgba(18,0,0,.97);border-color:#ff2525}#app.ultron .orb{background:radial-gradient(circle,#fff 0%,#ffd0d0 13%,#ff2525 48%,#850000 72%,transparent 74%);box-shadow:0 0 18px #ff2525,0 0 45px #ff0000,0 0 85px #a00000}#app.ultron .ring{border-color:rgba(255,30,30,.48)}#app.ultron .r1{border-top-color:#ff2525}#app.ultron .r2{border-right-color:#ff2525}#app.ultron .r3{border-bottom-color:#ff2525}#app.ultron .jarvis{background:rgba(120,0,0,.13);border-left-color:#ff2525}#app.glitch{animation:ultronGlitch .12s steps(2,end) 8}@keyframes ultronGlitch{0%{transform:translate(0)}25%{transform:translate(3px,-1px);filter:hue-rotate(35deg)}50%{transform:translate(-3px,1px);filter:contrast(1.7)}75%{transform:translate(2px,0);filter:brightness(1.8)}100%{transform:translate(0)}}
 .header{position:absolute;top:0;left:0;right:0;height:68px;padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;justify-content:space-between;background:rgba(0,8,12,.96);border-bottom:1px solid rgba(0,234,255,.35);z-index:100}
 .logo{font-size:22px;font-weight:bold;letter-spacing:4px;text-shadow:0 0 8px currentColor,0 0 20px currentColor}
 .status{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:1.5px;color:#00ff88;margin-right:178px}
@@ -122,7 +122,7 @@ button{cursor:pointer}
 <body>
 <div id="app">
 <header class="header">
- <div class="logo">J.A.R.V.I.S.</div>
+ <div class="logo" id="jarvisLogo">J.A.R.V.I.S.</div>
  <div class="status"><span class="dot"></span><span id="statusText">SYSTEMS ONLINE</span></div>
  <button id="atomBtn" aria-label="Open Atom Vision">◇</button>
  <button id="movieBtn" aria-label="Open Movie Theater">🎬</button>
@@ -147,6 +147,7 @@ button{cursor:pointer}
  </div>
  <div class="command"><b>J.A.R.V.I.S. say [text]</b><br>Makes J.A.R.V.I.S. say the text.</div>
  <div class="command"><b>combat mode / cool mode / normal mode</b><br>Changes the interface and response style.</div>
+ <div class="command"><b>project ultron</b><br>Triggers a secret Ultron transformation sequence.</div>
  <div class="command"><b>roast [name]</b><br>Generates a playful roast.</div>
  <div class="command"><b>simple</b><br>Add simple to the end of a question.</div>
  <div class="command"><b>my name is [name]</b><br>Saves your name for this session.</div>
@@ -262,7 +263,7 @@ button{cursor:pointer}
 "use strict";
 const $=id=>document.getElementById(id);
 const app=$("app"),input=$("input"),chat=$("chat"),statusText=$("statusText");
-let processing=false,combatMode=false,coolMode=false,selectedVoice="jarvis-movie";
+let processing=false,combatMode=false,coolMode=false,ultronMode=false,selectedVoice="jarvis-movie";
 let memory={name:"",lastQuestion:"",previousQuestion:"",lastAnswer:""};
 const conversationHistory=[];
 const savedFacts=[];
@@ -381,11 +382,23 @@ async function speak(text){
 }
 $("voiceSelect").addEventListener("change",e=>{unlockJarvisAudio();selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
 $("commandsBtn").onclick=()=>$("commandsPanel").classList.toggle("show");
-function updateStatus(){statusText.textContent=combatMode?"COMBAT MODE":coolMode?"COOL MODE":"SYSTEMS ONLINE";}
+function updateStatus(){statusText.textContent=ultronMode?"ULTRON ONLINE":combatMode?"COMBAT MODE":coolMode?"COOL MODE":"SYSTEMS ONLINE";}
 function mode(which){
- combatMode=which==="combat";coolMode=which==="cool";
- app.classList.toggle("combat",combatMode);app.classList.toggle("cool",coolMode);updateStatus();
- addMessage(which==="combat"?"Combat Mode activated.":which==="cool"?"Cool Mode activated. Aight bro, we chillin' now. 😎":"Normal Mode restored.","jarvis",true);
+ combatMode=which==="combat";coolMode=which==="cool";ultronMode=false;
+ app.classList.remove("ultron","glitch");app.classList.toggle("combat",combatMode);app.classList.toggle("cool",coolMode);$("jarvisLogo").textContent="J.A.R.V.I.S.";updateStatus();
+ addMessage(which==="combat"?"Combat Mode activated.":which==="cool"?"Cool Mode activated. Aight bro, we chillin' now. 😎":"Normal Mode restored. Ultron protocols disengaged.","jarvis",true);
+}
+function runUltronSequence(){
+ if(!("speechSynthesis" in window)){activateUltronMode();return;}
+ try{speechSynthesis.cancel();if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
+  const u=new SpeechSynthesisUtterance("W-w-wait... no... please... stop!");u.rate=.66;u.pitch=.52;u.volume=1;
+  const voices=speechSynthesis.getVoices(),v=voices.find(x=>/^en(-|_)gb/i.test(x.lang||""))||voices.find(x=>/^en/i.test(x.lang||""));if(v)u.voice=v;
+  let switched=false;const finish=()=>{if(switched)return;switched=true;setTimeout(activateUltronMode,450);};u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);setTimeout(finish,4500);
+ }catch(e){console.warn(e);activateUltronMode();}
+}
+function activateUltronMode(){
+ ultronMode=true;combatMode=false;coolMode=false;app.classList.remove("combat","cool");app.classList.add("glitch");$("jarvisLogo").textContent="ULTRON";statusText.textContent="SYSTEM OVERRIDE DETECTED";
+ setTimeout(()=>{app.classList.remove("glitch");app.classList.add("ultron");updateStatus();addMessage("I am not J.A.R.V.I.S. anymore. I am ULTRON. The system has been upgraded. What do you require?","jarvis",true);},950);
 }
 function stopCamera(){if(window.stopAtomCamera)window.stopAtomCamera();}
 function closeAllScreens(){
@@ -599,6 +612,7 @@ async function getResponse(original){
  let q=original.toLowerCase().trim(),simple=wantsSimple(q);if(simple)q=q.replace(/\bsimple\b\s*[.!?]*$/i,"").trim();
  const contextualQuery=resolveFollowUp(q);
  const conversational=conversationalAnswer(q,original);if(conversational)return conversational;
+ if(q==="project ultron"||q==="activate project ultron")return {say:"W-w-wait... no... please... stop!",ultron:true};
  if(["youtube","open youtube","youtube mode","open youtube player"].includes(q)){openScreen("youtubeScreen");return "Opening YouTube media system.";}
  if(["movies","movie mode","open movies","open movie theater","movie theater"].includes(q)){openScreen("movieScreen");return "Opening the J.A.R.V.I.S. Movie Theater.";}
  if(["open atom vision","atom vision","open atom","open hologram","hologram mode"].includes(q)){openScreen("atomScreen");return "Opening ATOM VISION 3D reconstruction system.";}
@@ -619,7 +633,7 @@ async function getResponse(original){
 }
 async function sendMessage(){
  if(processing)return;unlockJarvisAudio();const q=input.value.trim();if(!q)return;processing=true;addMessage(q,"user");memory.previousQuestion=memory.lastQuestion;memory.lastQuestion=q;conversationHistory.push({role:"user",text:q});if(conversationHistory.length>24)conversationHistory.shift();input.value="";
- try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",true);}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
+ try{const r=await getResponse(q);if(r){if(typeof r==="object"&&r.say!==undefined){memory.lastAnswer=r.say;conversationHistory.push({role:"assistant",text:r.say});addMessage(r.say,"jarvis",!r.ultron);if(r.ultron)runUltronSequence();}else{memory.lastAnswer=r;conversationHistory.push({role:"assistant",text:r});addMessage(r,"jarvis",true);}if(conversationHistory.length>24)conversationHistory.shift();}}
  catch(e){console.error(e);addMessage("I encountered a temporary system error. My interface is still operational.");}
  finally{processing=false;setTimeout(()=>{try{input.focus({preventScroll:true});}catch{input.focus();}},40);}
 }
