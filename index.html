@@ -412,7 +412,7 @@ async function speak(text){
  }
 }
 async function speakUltron(text){
- const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
+ const spoken=String(text).replace(/\bJ\.A\.R\.V\.I\.S\.\b/g,"Jarvis").replace(/\bAI\b/g,"A I").replace(/\s+([,.;!?])/g,"$1");
  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
  if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
  if("speechSynthesis"in window)speechSynthesis.cancel();
