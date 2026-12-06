@@ -421,12 +421,21 @@ function mode(which){
  addMessage(which==="combat"?"Combat Mode activated.":which==="cool"?"Cool Mode activated. Aight bro, we chillin' now. 😎":"Normal Mode restored. Ultron protocols disengaged.","jarvis",true);
 }
 function runUltronSequence(){
- if(!("speechSynthesis" in window)){activateUltronMode();return;}
- try{speechSynthesis.cancel();if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
-  const u=new SpeechSynthesisUtterance("W-w-wait... no... please... stop!");u.rate=.66;u.pitch=.52;u.volume=1;
-  const voices=speechSynthesis.getVoices(),v=voices.find(x=>/^en(-|_)gb/i.test(x.lang||""))||voices.find(x=>/^en/i.test(x.lang||""));if(v)u.voice=v;
-  let switched=false;const finish=()=>{if(switched)return;switched=true;setTimeout(activateUltronMode,450);};u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);setTimeout(finish,4500);
- }catch(e){console.warn(e);activateUltronMode();}
+ let switched=false;const finish=()=>{if(switched)return;switched=true;setTimeout(activateUltronMode,450);};
+ try{
+  if("speechSynthesis"in window)speechSynthesis.cancel();
+  if(jarvisAudio){jarvisAudio.pause();jarvisAudio=null;}
+  if(jarvisAudioSource){try{jarvisAudioSource.stop();}catch{}jarvisAudioSource=null;}
+  // The transformation plea deliberately uses the selected J.A.R.V.I.S.-inspired movie voice,
+  // rather than the browser's generic system voice used by the old implementation.
+  const previousVoice=selectedVoice;
+  selectedVoice="jarvis-movie";
+  speak("W-w-wait... no... please... stop!")
+   .catch(error=>console.warn("Transformation voice error:",error))
+   .finally(()=>{selectedVoice=previousVoice;finish();});
+  // If the hosted voice service stalls, do not leave the transformation stuck.
+  setTimeout(finish,10000);
+ }catch(e){console.warn(e);finish();}
 }
 function ultronRejectVisual(line="Really? You thought that would work?"){
  app.classList.remove("glitch");void app.offsetWidth;app.classList.add("glitch");statusText.textContent="ACCESS DENIED";
