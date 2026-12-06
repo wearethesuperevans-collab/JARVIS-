@@ -100,6 +100,12 @@ button{cursor:pointer}
 .atomDisclaimer{font-size:10px;line-height:1.5;color:#829ba6;text-align:center;max-width:700px;margin:12px auto}
 @media(max-width:600px){.logo{font-size:18px}.status{font-size:7px;margin-right:178px}.coreArea{flex-basis:190px}.core{width:140px;height:140px}.message{font-size:14px}.searchRow{flex-wrap:wrap}.searchRow input{width:100%;flex-basis:100%}#atomCanvasWrap{height:45vh;min-height:260px}}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes spinBack{to{transform:rotate(-360deg)}}@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(.9)}50%{transform:translate(-50%,-50%) scale(1.1)}}
+
+.ytFeaturedGrid{width:100%;max-width:900px;margin:14px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.ytFeaturedCard{display:block;text-align:left;padding:0;overflow:hidden;border:1px solid rgba(0,234,255,.35);border-radius:12px;background:rgba(0,30,42,.78);color:#dffcff;cursor:pointer}
+.ytFeaturedCard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#06131a}
+.ytFeaturedCard span{display:block;padding:10px;font-size:13px;line-height:1.35}
+.ytFeaturedCard small{display:block;color:#72cbd5;margin-top:5px}
 </style>
 </head>
 <body>
@@ -149,11 +155,21 @@ button{cursor:pointer}
 
 <section id="youtubeScreen" class="mediaScreen">
  <div class="mediaTitle">YOUTUBE</div><div class="mediaSubtitle">YOUTUBE INSIDE J.A.R.V.I.S.</div>
- <div class="searchRow"><input id="youtubeInput" placeholder="Search YouTube or paste a video link..."><button id="youtubeSearchBtn" class="mediaButton">SEARCH</button></div>
- <div class="playerBox"><iframe id="youtubePlayer" title="YouTube inside J.A.R.V.I.S." allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
- <div class="mediaStatus" id="youtubeStatus">SEARCH YOUTUBE OR PASTE A VIDEO LINK.</div>
+ <div class="searchRow"><input id="youtubeInput" placeholder="Search featured videos or YouTube..."><button id="youtubeSearchBtn" class="mediaButton">SEARCH</button></div>
+ <div class="playerBox"><iframe id="youtubePlayer" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+ <div class="mediaStatus" id="youtubeStatus">FEATURED VIDEOS · TAP A THUMBNAIL TO WATCH.</div>
  <div id="youtubeResults" class="youtubeResults" aria-live="polite"></div>
- <div class="mediaNote">If YouTube blocks its website from appearing inside this panel, use OPEN YOUTUBE below. Some videos also disable embedded playback.</div>
+ <div id="youtubeFeatured" class="ytFeaturedGrid">
+  <button class="ytFeaturedCard" type="button" data-video="aqz-KE-bpKQ" data-title="Big Buck Bunny 60fps 4K">
+   <img src="https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg" alt="Big Buck Bunny video thumbnail" loading="lazy">
+   <span>Big Buck Bunny 60fps 4K<small>Blender · Animated short film</small></span>
+  </button>
+  <button class="ytFeaturedCard" type="button" data-video="OHOpb2fS-cM" data-title="Tears of Steel in 4K">
+   <img src="https://i.ytimg.com/vi/OHOpb2fS-cM/hqdefault.jpg" alt="Tears of Steel video thumbnail" loading="lazy">
+   <span>Tears of Steel in 4K<small>Blender · Sci-fi short film</small></span>
+  </button>
+ </div>
+ <div class="mediaNote">Featured videos load quickly from saved video IDs. Search sends your query directly to YouTube. If YouTube blocks its search page inside this panel, use OPEN YOUTUBE.</div>
  <div class="backRow"><button id="youtubeExternal" class="mediaButton">OPEN YOUTUBE</button><button id="youtubeBack" class="mediaButton">← BACK TO J.A.R.V.I.S.</button></div>
 </section>
 
@@ -286,30 +302,41 @@ $("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
 function getYouTubeID(value){
- value=value.trim();if(/^[\w-]{11}$/.test(value))return value;
+ value=value.trim();if(/^[\\w-]{11}$/.test(value))return value;
  try{const u=new URL(value);let id=u.hostname==="youtu.be"?u.pathname.split("/").filter(Boolean)[0]||"":u.searchParams.get("v")||"";
   if(!id){const p=u.pathname.split("/").filter(Boolean),i=p.findIndex(x=>["embed","shorts","live"].includes(x));if(i>=0)id=p[i+1]||"";}
-  return /^[\w-]{11}$/.test(id)?id:null;
+  return /^[\\w-]{11}$/.test(id)?id:null;
  }catch{return null;}
 }
 function setYouTubeStatus(message){$("youtubeStatus").textContent=message;}
-function showYouTubePage(url,message){
- $("youtubePlayer").src=url;
- $("youtubeResults").textContent="";
- setYouTubeStatus(message);
-}
 function playYouTubeVideo(id,title){
- if(!/^[\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
- showYouTubePage("https://www.youtube.com/embed/"+encodeURIComponent(id)+"?playsinline=1&rel=0","OPENING VIDEO: "+(title||"SELECTED VIDEO"));
+ if(!/^[\\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
+ $("youtubePlayer").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?playsinline=1&rel=0";
+ $("youtubeFeatured").style.display="grid";
+ $("youtubeResults").textContent="";
+ setYouTubeStatus("NOW PLAYING: "+(title||"SELECTED VIDEO"));
 }
 function searchYouTube(){
  const q=$("youtubeInput").value.trim();
- if(!q){setYouTubeStatus("TYPE A SEARCH OR PASTE A YOUTUBE LINK.");return;}
+ if(!q){setYouTubeStatus("TYPE A SEARCH OR TAP A FEATURED VIDEO.");return;}
  const id=getYouTubeID(q);
  if(id){playYouTubeVideo(id,"SELECTED VIDEO");return;}
- const url="https://www.youtube.com/results?search_query="+encodeURIComponent(q);
- showYouTubePage(url,"SEARCHING YOUTUBE FOR: "+q);
+ const cards=[...$("youtubeFeatured").querySelectorAll(".ytFeaturedCard")];
+ const matches=cards.filter(card=>(card.dataset.title+" "+card.innerText).toLowerCase().includes(q.toLowerCase()));
+ if(matches.length){
+  cards.forEach(card=>card.style.display=matches.includes(card)?"block":"none");
+  $("youtubePlayer").src="";
+  setYouTubeStatus("FOUND "+matches.length+" FEATURED VIDEO"+(matches.length===1?"":"S")+" · TAP A THUMBNAIL.");
+  return;
+ }
+ cards.forEach(card=>card.style.display="block");
+ $("youtubeFeatured").style.display="none";
+ $("youtubePlayer").src="https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+ setYouTubeStatus("OPENING YOUTUBE SEARCH FOR: "+q);
 }
+$("youtubeFeatured").addEventListener("click",e=>{
+ const card=e.target.closest(".ytFeaturedCard");if(card)playYouTubeVideo(card.dataset.video,card.dataset.title);
+});
 $("youtubeSearchBtn").onclick=searchYouTube;
 $("youtubeInput").onkeydown=e=>{if(e.key==="Enter")searchYouTube();};
 $("youtubeExternal").onclick=()=>{window.open("https://www.youtube.com/","_blank","noopener");};
