@@ -57,6 +57,10 @@ button{cursor:pointer}
 .mediaButton{min-height:43px;border:1px solid currentColor;border-radius:9px;background:rgba(0,234,255,.08);color:inherit;padding:0 13px;font-weight:bold}
 .playerBox{width:100%;max-width:850px;margin:0 auto;border:1px solid currentColor;border-radius:10px;overflow:hidden;background:#000}
 .playerBox iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+#youtubeScreen .playerBox{max-width:1100px;height:calc(100dvh - 190px);min-height:420px}
+#youtubeScreen .playerBox iframe{width:100%;height:100%;min-height:420px;aspect-ratio:auto;background:#fff}
+#youtubeScreen .searchRow,#youtubeScreen #youtubeStatus,#youtubeScreen #youtubeResults,#youtubeScreen #youtubeFeatured,#youtubeScreen .mediaNote{display:none!important}
+@media(max-width:600px){#youtubeScreen .playerBox{height:calc(100dvh - 175px);min-height:360px}#youtubeScreen .playerBox iframe{min-height:360px}}
 .mediaStatus{max-width:850px;margin:12px auto;font-size:10px;letter-spacing:1.5px;line-height:1.6;opacity:.7;text-align:center}
 .mediaNote{max-width:680px;margin:18px auto;color:#888;font-size:11px;text-align:center;line-height:1.6}
 .youtubeResults{width:100%;max-width:850px;margin:14px auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
@@ -154,9 +158,8 @@ button{cursor:pointer}
 </div></div>
 
 <section id="youtubeScreen" class="mediaScreen">
- <div class="mediaTitle">YOUTUBE</div><div class="mediaSubtitle">YOUTUBE INSIDE J.A.R.V.I.S.</div>
- <div class="searchRow"><input id="youtubeInput" placeholder="Search featured videos or paste a YouTube link..."><button id="youtubeSearchBtn" class="mediaButton">SEARCH</button></div>
- <div class="playerBox"><iframe id="youtubePlayer" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+ <div class="mediaTitle">YOUTUBE</div><div class="mediaSubtitle">YOUTUBE WEBSITE · INSIDE J.A.R.V.I.S.</div>
+ <div class="playerBox"><iframe id="youtubePlayer" title="YouTube website" src="https://www.youtube.com/" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
  <div class="mediaStatus" id="youtubeStatus">FEATURED VIDEOS · TAP A THUMBNAIL TO WATCH.</div>
  <div id="youtubeResults" class="youtubeResults" aria-live="polite"></div>
  <div id="youtubeFeatured" class="ytFeaturedGrid">
@@ -298,7 +301,7 @@ function closeAllScreens(){
 }
 function openScreen(id){closeAllScreens();$(id).classList.add("show");if(id==="atomScreen"&&window.initAtomVision)window.initAtomVision();}
 function closeScreen(id){$(id).classList.remove("show");if(id==="youtubeScreen")$("youtubePlayer").src="";if(id==="movieScreen")$("moviePlayer").src="";if(id==="atomScreen")stopCamera();}
-$("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()=>openScreen("movieScreen");$("atomBtn").onclick=()=>openScreen("atomScreen");
+$("youtubeBtn").onclick=()=>{openScreen("youtubeScreen");const frame=$("youtubePlayer");if(!frame.src||frame.src==="about:blank")frame.src="https://www.youtube.com/";};$("movieBtn").onclick=()=>openScreen("movieScreen");$("atomBtn").onclick=()=>openScreen("atomScreen");
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
 function isValidYouTubeID(id){return /^[A-Za-z0-9_-]{11}$/.test(String(id||"").trim());}
