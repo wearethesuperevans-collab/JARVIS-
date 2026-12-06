@@ -427,7 +427,7 @@ async function speak(text){
 function speakUltron(text){
  const session=++voiceSessionId;
  stopCurrentVoiceAudio();
- const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
+ const spoken=String(text).replaceAll("J.A.R.V.I.S.","Jarvis").replaceAll("AI","A I").replace(/\s+([,.;!?])/g,"$1");
  // On iPad, start native speech directly instead of waiting for a large neural model to load.
  if("speechSynthesis"in window){
   try{
