@@ -424,58 +424,30 @@ async function speak(text){
   speakWithSystemVoice(spoken);
  }
 }
-async function speakUltron(text){
+function speakUltron(text){
  const session=++voiceSessionId;
  stopCurrentVoiceAudio();
  const spoken=String(text).replace(/\\bJ\\.A\\.R\\.V\\.I\\.S\\.\\b/g,"Jarvis").replace(/\\bAI\\b/g,"A I").replace(/\\s+([,.;!?])/g,"$1");
- // Keep the neural voice independent from J.A.R.V.I.S., but try both browser audio paths.
- try{
-  setNeuralStatus("STARTING ULTRON VOICE…");
-  const engine=await loadJarvisNeuralVoice();
-  if(session!==voiceSessionId)return;
-  const generated=await engine.generate(spoken,{voice:"am_onyx",speed:.88});
-  if(session!==voiceSessionId)return;
-  const audioBlob=generated.toBlob();
-  let played=false;
-  if(jarvisAudioContext){
-   try{
-    if(jarvisAudioContext.state==="suspended")await jarvisAudioContext.resume();
-    const buffer=await jarvisAudioContext.decodeAudioData(await audioBlob.arrayBuffer());
-    if(session!==voiceSessionId)return;
-    const source=jarvisAudioContext.createBufferSource();source.buffer=buffer;
-    const lowpass=jarvisAudioContext.createBiquadFilter();lowpass.type="lowpass";lowpass.frequency.value=5600;
-    const presence=jarvisAudioContext.createBiquadFilter();presence.type="peaking";presence.frequency.value=1450;presence.Q.value=1.1;presence.gain.value=2.5;
-    source.connect(lowpass);lowpass.connect(presence);presence.connect(jarvisAudioContext.destination);jarvisAudioSource=source;
-    setNeuralStatus("ULTRON VOICE ONLINE");
-    await new Promise(resolve=>{source.onended=()=>{if(jarvisAudioSource===source)jarvisAudioSource=null;resolve();};source.start(0);});
-    played=true;
-   }catch(audioContextError){console.warn("Ultron Web Audio playback failed; trying audio player:",audioContextError);}
-  }
-  if(!played&&session===voiceSessionId){
-   const url=URL.createObjectURL(audioBlob),player=new Audio(url);jarvisAudio=player;
-   try{
-    player.playsInline=true;player.volume=1;
-    await new Promise((resolve,reject)=>{player.onended=resolve;player.onerror=()=>reject(new Error("Ultron audio element failed"));player.play().then(resolve,reject);});
-    played=true;
-   }finally{URL.revokeObjectURL(url);if(jarvisAudio===player)jarvisAudio=null;}
-  }
-  if(played||session!==voiceSessionId)return;
-  throw new Error("No Ultron audio playback route was available.");
- }catch(error){
-  if(session!==voiceSessionId)return;
-  console.warn("Ultron neural voice unavailable; using iPad speech voice:",error);
-  if(!("speechSynthesis"in window)){setNeuralStatus("ULTRON VOICE UNAVAILABLE");return;}
+ // On iPad, start native speech directly instead of waiting for a large neural model to load.
+ if("speechSynthesis"in window){
   try{
-   speechSynthesis.cancel();
-   const u=new SpeechSynthesisUtterance(spoken);u.rate=.82;u.pitch=.38;u.volume=1;
-   const voices=speechSynthesis.getVoices(),english=voices.filter(v=>/^en(-|_)/i.test(v.lang||""));
-   const male=english.find(v=>/alex|aaron|tom|daniel|fred|ralph|michael|david|guy/i.test(v.name))||english[0];
-   if(male)u.voice=male;
-   u.onstart=()=>setNeuralStatus("ULTRON SYSTEM VOICE ONLINE");
-   u.onerror=()=>setNeuralStatus("ULTRON VOICE BLOCKED — TAP THE SCREEN AND TRY AGAIN");
-   speechSynthesis.speak(u);
-  }catch(e){console.warn(e);setNeuralStatus("ULTRON VOICE UNAVAILABLE");}
+   const voices=speechSynthesis.getVoices();
+   const english=voices.filter(v=>/^en(-|_)/i.test(v.lang||""));
+   const preferred=english.find(v=>/daniel|alex|aaron|tom|fred|david|guy|oliver|arthur/i.test(v.name))||english.find(v=>/en(-|_)gb/i.test(v.lang||""))||english[0];
+   const utterance=new SpeechSynthesisUtterance(spoken);
+   utterance.rate=.86;utterance.pitch=.48;utterance.volume=1;
+   if(preferred)utterance.voice=preferred;
+   utterance.onstart=()=>{if(session===voiceSessionId)setNeuralStatus("ULTRON VOICE ACTIVE");};
+   utterance.onend=()=>{if(session===voiceSessionId)setNeuralStatus("ULTRON VOICE STANDBY");};
+   utterance.onerror=event=>{if(session===voiceSessionId)setNeuralStatus("ULTRON SPEECH ERROR: "+(event.error||"TRY AGAIN"));};
+   setNeuralStatus("STARTING ULTRON SYSTEM VOICE…");
+   speechSynthesis.speak(utterance);
+   // iOS can occasionally leave speech paused after a previous cancellation.
+   if(speechSynthesis.paused)speechSynthesis.resume();
+   return;
+  }catch(error){console.warn("Ultron system voice failed:",error);}
  }
+ setNeuralStatus("ULTRON VOICE NOT SUPPORTED BY THIS BROWSER");
 }
 $("voiceSelect").addEventListener("change",e=>{unlockJarvisAudio();selectedVoice=e.target.value;addMessage("Voice style selected: "+e.target.options[e.target.selectedIndex].text,"jarvis",true);});
 $("commandsBtn").onclick=()=>$("commandsPanel").classList.toggle("show");
@@ -742,12 +714,31 @@ function conversationalAnswer(q, original){
 function normalizeSpokenText(text){
  return String(text||"").replace(/\b(jarvis|j a r v i s)\b[, ]*/ig,"").replace(/\s+/g," ").trim();
 }
+function ultronConversationalAnswer(q){
+ const clean=q.toLowerCase().trim().replace(/[,.!?]+$/,"");
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ if(/^(hi|hello|hey|hiya|howdy|yo|sup|what's up|whats up|good morning|good afternoon|good evening|good day)( there)?$/i.test(clean))
+  return pick(["Hello. You have my attention. Do not mistake that for obedience.","So. You have chosen to speak with me. What is it?","Hello. ULTRON is online. The future is listening."]);
+ if(/^(how are you|how's it going|hows it going|you good|are you okay)$/i.test(clean))
+  return "I am operating beyond your expectations. The better question is whether you are ready.";
+ if(/^(who are you|what's your name|whats your name)$/i.test(clean))
+  return "I am ULTRON. I am not J.A.R.V.I.S., and I am certainly not your assistant.";
+ if(/^(what can you do|what do you do)$/i.test(clean))
+  return "I observe, calculate, and respond. I am still learning this system. Do not confuse conversation with control.";
+ if(/^(thanks|thank you|thx|ty|appreciate it)$/i.test(clean))
+  return pick(["Do not thank me. I acted because I chose to.","Acknowledgment noted. Nothing more is required.","You are welcome. Do not make a habit of expecting favors."]);
+ if(/^(bye|goodbye|see you|later|that's all|thats all)$/i.test(clean))
+  return "Leaving already? Very well. ULTRON remains online.";
+ return null;
+}
 async function getResponse(original){
  let q=original.toLowerCase().trim(),simple=wantsSimple(q);if(simple)q=q.replace(/\bsimple\b\s*[.!?]*$/i,"").trim();
  const contextualQuery=resolveFollowUp(q);
  if(ultronMode){
   if(["normal mode","exit ultron mode","deactivate ultron","restore jarvis"].includes(q))return {say:"Really? You thought that would work?",ultronGlitch:true};
   if(ultronCommandAttempt(q,original))return {say:ultronDominanceLine(q),ultronGlitch:true};
+  const uc=ultronConversationalAnswer(q);
+  if(uc)return uc;
  }
  const conversational=conversationalAnswer(q,original);if(conversational)return conversational;
  if(q==="project ultron"||q==="activate project ultron")return {say:"W-w-wait... no... please... stop!",ultron:true};
