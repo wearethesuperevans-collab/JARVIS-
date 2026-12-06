@@ -286,75 +286,33 @@ $("youtubeBtn").onclick=()=>openScreen("youtubeScreen");$("movieBtn").onclick=()
 $("youtubeBack").onclick=()=>closeScreen("youtubeScreen");$("movieBack").onclick=()=>closeScreen("movieScreen");$("atomBack").onclick=()=>closeScreen("atomScreen");
 
 function getYouTubeID(value){
- value=value.trim();if(/^[\w-]{11}$/.test(value))return value;
+ value=value.trim();if(/^[\\w-]{11}$/.test(value))return value;
  try{const u=new URL(value);let id=u.hostname==="youtu.be"?u.pathname.split("/").filter(Boolean)[0]||"":u.searchParams.get("v")||"";
   if(!id){const p=u.pathname.split("/").filter(Boolean),i=p.findIndex(x=>["embed","shorts","live"].includes(x));if(i>=0)id=p[i+1]||"";}
-  return /^[\w-]{11}$/.test(id)?id:null;
+  return /^[\\w-]{11}$/.test(id)?id:null;
  }catch{return null;}
 }
 function setYouTubeStatus(message){$("youtubeStatus").textContent=message;}
+function showYouTubePage(url,message){
+ $("youtubePlayer").src=url;
+ $("youtubeResults").textContent="";
+ setYouTubeStatus(message);
+}
 function playYouTubeVideo(id,title){
- if(!/^[\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
- $("youtubePlayer").src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0&playsinline=1";
- setYouTubeStatus("NOW PLAYING: "+(title||"SELECTED VIDEO"));
- $("youtubeResults").scrollIntoView({behavior:"smooth",block:"nearest"});
+ if(!/^[\\w-]{11}$/.test(id)){setYouTubeStatus("THAT VIDEO ID DOES NOT LOOK VALID.");return;}
+ showYouTubePage("https://www.youtube.com/embed/"+encodeURIComponent(id)+"?playsinline=1&rel=0","OPENING VIDEO: "+(title||"SELECTED VIDEO"));
 }
-function renderYouTubeResults(items){
- const root=$("youtubeResults");root.textContent="";
- if(!items.length){root.innerHTML='<div class="ytEmpty">No videos found. Try a different search.</div>';return;}
- items.slice(0,18).forEach(item=>{
-  const id=item.videoId||item.video_id||"";
-  if(!/^[\w-]{11}$/.test(id))return;
-  const card=document.createElement("button");card.type="button";card.className="ytResult";
-  const thumb=document.createElement("img");thumb.className="ytThumb";thumb.alt="";thumb.loading="lazy";
-  const thumbs=item.videoThumbnails||item.thumbnails||[];
-  const preferred=thumbs.find(t=>t.quality==="medium")||thumbs.find(t=>t.quality==="high")||thumbs[0];
-  thumb.src=(preferred&&preferred.url)||("https://i.ytimg.com/vi/"+id+"/mqdefault.jpg");
-  const textWrap=document.createElement("span");textWrap.className="ytResultText";
-  const title=document.createElement("span");title.className="ytResultTitle";title.textContent=item.title||"YouTube video";
-  const meta=document.createElement("span");meta.className="ytResultMeta";meta.textContent=[item.author||item.uploader,item.viewCount?Number(item.viewCount).toLocaleString()+" views":""].filter(Boolean).join(" · ");
-  textWrap.append(title,meta);card.append(thumb,textWrap);
-  card.onclick=()=>playYouTubeVideo(id,item.title||"Selected video");
-  root.append(card);
- });
- if(!root.children.length)root.innerHTML='<div class="ytEmpty">The search provider returned no playable video results.</div>';
-}
-async function searchYouTube(){
- const q=$("youtubeInput").value.trim();if(!q){setYouTubeStatus("ENTER A VIDEO NAME OR LINK.");return;}
+function searchYouTube(){
+ const q=$("youtubeInput").value.trim();
+ if(!q){setYouTubeStatus("TYPE A SEARCH OR PASTE A YOUTUBE LINK.");return;}
  const id=getYouTubeID(q);
- if(id){$("youtubeResults").textContent="";playYouTubeVideo(id,"LINKED VIDEO");return;}
- const root=$("youtubeResults");
- root.innerHTML='<div class="ytEmpty">SEARCHING… CHECKING VIDEO SOURCES</div>';
- setYouTubeStatus("SEARCHING FOR: "+q);
- const hosts=[
-  "https://inv.nadeko.net",
-  "https://invidious.nerdvpn.de",
-  "https://yt.chocolatemoo53.com",
-  "https://invidious.tiekoetter.com"
- ];
- const requests=hosts.map(async host=>{
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),8000);
-  try{
-   const response=await fetch(host+"/api/v1/search?q="+encodeURIComponent(q)+"&type=video&sort_by=relevance",{headers:{Accept:"application/json"},signal:controller.signal,mode:"cors",cache:"no-store"});
-   if(!response.ok)throw new Error("HTTP "+response.status);
-   const data=await response.json();
-   if(!Array.isArray(data))throw new Error("Invalid search response");
-   const videos=data.filter(item=>(item.type==="video"||!item.type)&&/^[\\w-]{11}$/.test(item.videoId||item.video_id||""));
-   if(!videos.length)throw new Error("No video results");
-   return videos;
-  }finally{clearTimeout(timer);}
- });
- try{
-  const data=await Promise.any(requests);
-  renderYouTubeResults(data);
-  setYouTubeStatus("FOUND "+data.length+" VIDEOS · TAP ONE TO PLAY HERE.");
- }catch(err){
-  root.innerHTML='<div class="ytEmpty">J.A.R.V.I.S. COULD NOT REACH THE VIDEO SEARCH SOURCES. Public search services may be busy or blocked by the network. Try again, or paste a YouTube video link above.</div>';
-  setYouTubeStatus("SEARCH TIMED OUT OR SOURCES UNAVAILABLE.");
- }
+ if(id){playYouTubeVideo(id,"SELECTED VIDEO");return;}
+ const url="https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+ showYouTubePage(url,"SEARCHING YOUTUBE FOR: "+q);
 }
-$("youtubeSearchBtn").onclick=searchYouTube;$("youtubeInput").onkeydown=e=>{if(e.key==="Enter")searchYouTube();};
+$("youtubeSearchBtn").onclick=searchYouTube;
+$("youtubeInput").onkeydown=e=>{if(e.key==="Enter")searchYouTube();};
+$("youtubeExternal").onclick=()=>{window.open("https://www.youtube.com/","_blank","noopener");};
 
 function archiveID(value){
  value=value.trim();if(/^[\w.-]+$/.test(value))return value;
